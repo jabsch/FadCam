@@ -24,7 +24,6 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
@@ -143,7 +142,16 @@ public class FadRecBubbleService extends Service {
             return;
         }
 
-        createBubble();
+        try {
+            createBubble();
+        } catch (RuntimeException e) {
+            FLog.e(TAG, "Could not show the bubble", e);
+            android.widget.Toast.makeText(this, R.string.fadrec_bubble_failed_toast,
+                    android.widget.Toast.LENGTH_LONG).show();
+            prefs.setFloatingControlsEnabled(false);
+            stopSelf();
+            return;
+        }
         registerStateReceiver();
         syncRecordingStateFromService();
         sendBroadcast(new Intent("com.fadcam.fadrec.ANNOTATION_SERVICE_READY").setPackage(getPackageName()));
@@ -248,7 +256,8 @@ public class FadRecBubbleService extends Service {
         private int startX, startY;
         private float downRawX, downRawY;
         private boolean dragging;
-        private final int touchSlop = ViewConfiguration.get(FadRecBubbleService.this).getScaledTouchSlop();
+        // ViewConfiguration.get() wants a visual (activity) context; a service is not one
+        private final int touchSlop = dp(8);
 
         @Override
         public boolean onTouch(View v, MotionEvent e) {

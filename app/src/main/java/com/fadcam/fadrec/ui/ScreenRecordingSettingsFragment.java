@@ -63,6 +63,8 @@ public class ScreenRecordingSettingsFragment extends Fragment {
     private TextView valueAudioDevice;
     private TextView valueSplitting;
     private TextView valueEncoderProfile;
+    /** Waiting for the overlay permission before showing the chosen floating controls. */
+    private boolean pendingOverlayStart;
     private TextView valueInternalAudioChannels;
     private TextView valueCaptureTarget;
     private TextView valueOverlayStyle;
@@ -114,6 +116,17 @@ public class ScreenRecordingSettingsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        // Back from Android's "Display over other apps" screen
+        if (pendingOverlayStart) {
+            pendingOverlayStart = false;
+            Context ctx = getContext();
+            if (ctx != null && android.provider.Settings.canDrawOverlays(ctx)) {
+                prefs.setFloatingControlsEnabled(true);
+                restartFloatingControlsIfOn();
+            } else if (ctx != null) {
+                com.fadcam.Utils.showQuickToast(ctx, R.string.floating_controls_permission_needed);
+            }
+        }
         refreshValues();
     }
 
@@ -226,7 +239,10 @@ public class ScreenRecordingSettingsFragment extends Fragment {
         }
         boolean bubble = prefs.isFadRecBubbleStyle();
         if (valueOverlayStyle != null) {
-            valueOverlayStyle.setText(bubble ? R.string.fadrec_overlay_style_bubble : R.string.fadrec_overlay_style_toolbar);
+            String choice = currentOverlayChoice();
+            valueOverlayStyle.setText(OVERLAY_OFF.equals(choice)
+                    ? R.string.fadrec_overlay_style_off
+                    : (bubble ? R.string.fadrec_overlay_style_bubble : R.string.fadrec_overlay_style_toolbar));
         }
         if (valueBubbleHide != null) {
             valueBubbleHide.setText(prefs.isFadRecBubbleHiddenWhileRecording()
@@ -317,18 +333,62 @@ public class ScreenRecordingSettingsFragment extends Fragment {
                 prefs::setFadRecCaptureTarget);
     }
 
+    private static final String OVERLAY_OFF = "off";
+
+    /** Current Floating controls choice: off, bubble or toolbar. */
+    private String currentOverlayChoice() {
+        Context ctx = getContext();
+        boolean on = prefs.isFloatingControlsEnabled()
+                && ctx != null && android.provider.Settings.canDrawOverlays(ctx);
+        return on ? prefs.getFadRecOverlayStyle() : OVERLAY_OFF;
+    }
+
     private void showOverlayStylePicker() {
         ArrayList<OptionItem> items = new ArrayList<>();
         items.add(new OptionItem(Constants.FADREC_OVERLAY_STYLE_BUBBLE, getString(R.string.fadrec_overlay_style_bubble),
                 getString(R.string.fadrec_overlay_style_bubble_desc)));
         items.add(new OptionItem(Constants.FADREC_OVERLAY_STYLE_TOOLBAR, getString(R.string.fadrec_overlay_style_toolbar),
                 getString(R.string.fadrec_overlay_style_toolbar_desc)));
+        items.add(new OptionItem(OVERLAY_OFF, getString(R.string.fadrec_overlay_style_off),
+                getString(R.string.fadrec_overlay_style_off_desc)));
         showSimplePicker("screen_overlay_style", R.string.fadrec_overlay_style_title, items,
-                prefs.getFadRecOverlayStyle(), getString(R.string.fadrec_overlay_style_helper),
-                sel -> {
-                    prefs.setFadRecOverlayStyle(sel);
-                    restartFloatingControlsIfOn();
-                });
+                currentOverlayChoice(), getString(R.string.fadrec_overlay_style_helper),
+                this::applyOverlayChoice);
+    }
+
+    /**
+     * Picking a style turns floating controls on and shows them right away (asking for the
+     * "Display over other apps" permission first when needed). Off hides them.
+     */
+    private void applyOverlayChoice(String sel) {
+        Context ctx = getContext();
+        if (ctx == null) return;
+        if (OVERLAY_OFF.equals(sel)) {
+            prefs.setFloatingControlsEnabled(false);
+            try {
+                ctx.stopService(new android.content.Intent(ctx, FadRecBubbleService.class));
+                ctx.stopService(new android.content.Intent(ctx, AnnotationService.class));
+            } catch (Exception e) {
+                FLog.w(TAG, "Could not stop floating controls: " + e.getMessage());
+            }
+            return;
+        }
+        prefs.setFadRecOverlayStyle(sel);
+        if (!android.provider.Settings.canDrawOverlays(ctx)) {
+            pendingOverlayStart = true;
+            com.fadcam.Utils.showQuickToast(ctx, R.string.fadrec_overlay_permission_toast);
+            try {
+                startActivity(new android.content.Intent(
+                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:" + ctx.getPackageName())));
+            } catch (Exception e) {
+                pendingOverlayStart = false;
+                FLog.w(TAG, "Could not open overlay permission screen: " + e.getMessage());
+            }
+            return;
+        }
+        prefs.setFloatingControlsEnabled(true);
+        restartFloatingControlsIfOn();
     }
 
     /** Swaps the running overlay for the chosen style, when floating controls are on. */

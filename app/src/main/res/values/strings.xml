@@ -3534,7 +3534,11 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="fadrec_overlay_style_bubble_desc">A small round button. Tap it for record, stop, pause and open JaCam. Drag it to the X at the bottom to close it.</string>
     <string name="fadrec_overlay_style_toolbar">Full toolbar with drawing tools</string>
     <string name="fadrec_overlay_style_toolbar_desc">The larger toolbar with annotation tools (pen, text, shapes, layers). It stays visible while recording so you can draw.</string>
-    <string name="fadrec_overlay_style_helper">Turn floating controls on or off from the FadRec screen. Changing the style swaps the running one right away.</string>
+    <string name="fadrec_overlay_style_helper">Picking a style shows it right away and keeps it on until you pick Off, close it, or switch off Menu on the FadRec screen. The first time, Android asks to let JaCam display over other apps.</string>
+    <string name="fadrec_overlay_style_off">Off</string>
+    <string name="fadrec_overlay_style_off_desc">No floating controls. Record from the FadRec screen, the notification or the quick settings tile.</string>
+    <string name="fadrec_overlay_permission_toast">Allow JaCam to display over other apps, then come back</string>
+    <string name="fadrec_bubble_failed_toast">Could not show the FadRec bubble</string>
     <string name="fadrec_bubble_hide_title">Hide bubble while recording</string>
     <string name="fadrec_bubble_hide_on">On: hide during recording</string>
     <string name="fadrec_bubble_hide_on_desc">The bubble disappears when recording starts so it is not in the video, and comes back when it stops. Stop by shaking the phone, from the notification, or from the red status bar chip.</string>
