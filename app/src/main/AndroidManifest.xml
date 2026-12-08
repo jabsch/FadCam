@@ -474,6 +474,9 @@
         <!-- Annotation overlay service for FadRec -->
         <service android:name=".fadrec.ui.AnnotationService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse" />
 
+        <!-- Compact floating bubble for FadRec (Settings > Floating controls > Compact bubble) -->
+        <service android:name=".fadrec.ui.FadRecBubbleService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse" />
+
         <!-- Transparent dialog activity for color picker -->
         <activity android:name=".fadrec.ui.ColorPickerDialogActivity" android:theme="@style/Theme.FadCam.TransparentDialog" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" android:exported="false" />
 

@@ -62,6 +62,13 @@ public class ScreenRecordingSettingsFragment extends Fragment {
     private TextView valueAudioSource;
     private TextView valueAudioDevice;
     private TextView valueSplitting;
+    private TextView valueEncoderProfile;
+    private TextView valueInternalAudioChannels;
+    private TextView valueCaptureTarget;
+    private TextView valueOverlayStyle;
+    private TextView valueBubbleHide;
+    private TextView valueBubbleOpacity;
+    private TextView valueShakeStop;
 
     @Nullable
     @Override
@@ -83,6 +90,13 @@ public class ScreenRecordingSettingsFragment extends Fragment {
         valueAudioSource = view.findViewById(R.id.value_audio_source);
         valueAudioDevice = view.findViewById(R.id.value_audio_device);
         valueSplitting = view.findViewById(R.id.value_splitting);
+        valueEncoderProfile = view.findViewById(R.id.value_encoder_profile);
+        valueInternalAudioChannels = view.findViewById(R.id.value_internal_audio_channels);
+        valueCaptureTarget = view.findViewById(R.id.value_capture_target);
+        valueOverlayStyle = view.findViewById(R.id.value_overlay_style);
+        valueBubbleHide = view.findViewById(R.id.value_bubble_hide);
+        valueBubbleOpacity = view.findViewById(R.id.value_bubble_opacity);
+        valueShakeStop = view.findViewById(R.id.value_shake_stop);
 
         ImageView backBtn = view.findViewById(R.id.back_button);
         if (backBtn != null) {
@@ -112,6 +126,13 @@ public class ScreenRecordingSettingsFragment extends Fragment {
         root.findViewById(R.id.row_audio_source).setOnClickListener(v -> showAudioSourcePicker());
         root.findViewById(R.id.row_audio_device).setOnClickListener(v -> showAudioDevicePicker());
         root.findViewById(R.id.row_video_splitting).setOnClickListener(v -> showVideoSplittingPicker());
+        root.findViewById(R.id.row_encoder_profile).setOnClickListener(v -> showEncoderProfilePicker());
+        root.findViewById(R.id.row_internal_audio_channels).setOnClickListener(v -> showInternalAudioChannelsPicker());
+        root.findViewById(R.id.row_capture_target).setOnClickListener(v -> showCaptureTargetPicker());
+        root.findViewById(R.id.row_overlay_style).setOnClickListener(v -> showOverlayStylePicker());
+        root.findViewById(R.id.row_bubble_hide).setOnClickListener(v -> showBubbleHidePicker());
+        root.findViewById(R.id.row_bubble_opacity).setOnClickListener(v -> showBubbleOpacityPicker());
+        root.findViewById(R.id.row_shake_stop).setOnClickListener(v -> showShakeToStopPicker());
     }
 
     private void refreshValues() {
@@ -159,6 +180,8 @@ public class ScreenRecordingSettingsFragment extends Fragment {
             valueAudioDevice.setText(buildAudioDeviceStatus());
         }
 
+        refreshBubbleAndQualityValues();
+
         // Video splitting — uses shared prefs (same as FadCam)
         if (valueSplitting != null) {
             boolean enabled = prefs.isVideoSplittingEnabled();
@@ -175,6 +198,228 @@ public class ScreenRecordingSettingsFragment extends Fragment {
                 valueSplitting.setText(getString(R.string.screen_rec_splitting_value_format, sizeLabel));
             }
         }
+    }
+
+    // ── Encoder profile, internal audio channels, capture target, bubble, shake ──
+
+    private void refreshBubbleAndQualityValues() {
+        if (valueEncoderProfile != null) {
+            boolean avc = prefs.getScreenRecordingCodec() == com.fadcam.VideoCodec.AVC;
+            if (!avc) {
+                valueEncoderProfile.setText(R.string.fadrec_profile_value_hevc);
+            } else {
+                valueEncoderProfile.setText(Constants.AVC_PROFILE_BASELINE.equals(prefs.getFadRecAvcProfile())
+                        ? R.string.fadrec_profile_baseline : R.string.fadrec_profile_high);
+            }
+        }
+        if (valueInternalAudioChannels != null) {
+            valueInternalAudioChannels.setText(prefs.isFadRecInternalAudioStereo()
+                    ? R.string.fadrec_channels_stereo : R.string.fadrec_channels_mono);
+        }
+        if (valueCaptureTarget != null) {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                valueCaptureTarget.setText(R.string.fadrec_capture_value_old_android);
+            } else {
+                valueCaptureTarget.setText(Constants.CAPTURE_TARGET_FULL.equals(prefs.getFadRecCaptureTarget())
+                        ? R.string.fadrec_capture_full : R.string.fadrec_capture_ask);
+            }
+        }
+        boolean bubble = prefs.isFadRecBubbleStyle();
+        if (valueOverlayStyle != null) {
+            valueOverlayStyle.setText(bubble ? R.string.fadrec_overlay_style_bubble : R.string.fadrec_overlay_style_toolbar);
+        }
+        if (valueBubbleHide != null) {
+            valueBubbleHide.setText(prefs.isFadRecBubbleHiddenWhileRecording()
+                    ? R.string.fadrec_bubble_hide_on : R.string.fadrec_bubble_hide_off);
+        }
+        if (valueBubbleOpacity != null) {
+            valueBubbleOpacity.setText(getString(R.string.fadrec_bubble_opacity_value, prefs.getFadRecBubbleIdleOpacity()));
+        }
+        // Hide and opacity only apply to the compact bubble
+        View root = getView();
+        if (root != null) {
+            setRowEnabled(root.findViewById(R.id.row_bubble_hide), bubble);
+            setRowEnabled(root.findViewById(R.id.row_bubble_opacity), bubble);
+        }
+        if (valueShakeStop != null) {
+            valueShakeStop.setText(shakeLabel(prefs.getFadRecShakeToStop()));
+        }
+    }
+
+    private static void setRowEnabled(@Nullable View row, boolean enabled) {
+        if (row == null) return;
+        row.setAlpha(enabled ? 1f : 0.45f);
+    }
+
+    private int shakeLabel(String v) {
+        if (Constants.SHAKE_OFF.equals(v)) return R.string.fadrec_shake_off;
+        if (Constants.SHAKE_LOW.equals(v)) return R.string.fadrec_shake_low;
+        if (Constants.SHAKE_HIGH.equals(v)) return R.string.fadrec_shake_high;
+        return R.string.fadrec_shake_medium;
+    }
+
+    /** Shows a picker; onPick gets the chosen id when it differs from the current one. */
+    private void showSimplePicker(String tag, int titleRes, ArrayList<OptionItem> items, String currentId,
+                                  String helper, java.util.function.Consumer<String> onPick) {
+        if (!isAdded() || getActivity() == null) return;
+        final String resultKey = "picker_result_" + tag;
+        getParentFragmentManager().setFragmentResultListener(resultKey, getViewLifecycleOwner(), (key, bundle) -> {
+            String sel = bundle.getString(PickerBottomSheetFragment.BUNDLE_SELECTED_ID);
+            if (sel != null && !sel.equals(currentId)) {
+                onPick.accept(sel);
+                refreshValues();
+            }
+        });
+        PickerBottomSheetFragment sheet = PickerBottomSheetFragment.newInstance(
+                getString(titleRes), items, currentId, resultKey, helper);
+        sheet.show(getParentFragmentManager(), tag);
+    }
+
+    private void showEncoderProfilePicker() {
+        if (prefs.getScreenRecordingCodec() != com.fadcam.VideoCodec.AVC) {
+            com.fadcam.Utils.showQuickToast(requireContext(), R.string.fadrec_profile_value_hevc);
+            return;
+        }
+        ArrayList<OptionItem> items = new ArrayList<>();
+        items.add(new OptionItem(Constants.AVC_PROFILE_HIGH, getString(R.string.fadrec_profile_high),
+                getString(R.string.fadrec_profile_high_desc)));
+        items.add(new OptionItem(Constants.AVC_PROFILE_BASELINE, getString(R.string.fadrec_profile_baseline),
+                getString(R.string.fadrec_profile_baseline_desc)));
+        showSimplePicker("screen_avc_profile", R.string.fadrec_profile_title, items,
+                prefs.getFadRecAvcProfile(), getString(R.string.fadrec_profile_helper),
+                prefs::setFadRecAvcProfile);
+    }
+
+    private void showInternalAudioChannelsPicker() {
+        ArrayList<OptionItem> items = new ArrayList<>();
+        items.add(new OptionItem("stereo", getString(R.string.fadrec_channels_stereo),
+                getString(R.string.fadrec_channels_stereo_desc)));
+        items.add(new OptionItem("mono", getString(R.string.fadrec_channels_mono),
+                getString(R.string.fadrec_channels_mono_desc)));
+        showSimplePicker("screen_internal_channels", R.string.fadrec_channels_title, items,
+                prefs.isFadRecInternalAudioStereo() ? "stereo" : "mono",
+                getString(R.string.fadrec_channels_helper),
+                sel -> prefs.setFadRecInternalAudioStereo("stereo".equals(sel)));
+    }
+
+    private void showCaptureTargetPicker() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            com.fadcam.Utils.showQuickToast(requireContext(), R.string.fadrec_capture_value_old_android);
+            return;
+        }
+        ArrayList<OptionItem> items = new ArrayList<>();
+        items.add(new OptionItem(Constants.CAPTURE_TARGET_ASK, getString(R.string.fadrec_capture_ask),
+                getString(R.string.fadrec_capture_ask_desc)));
+        items.add(new OptionItem(Constants.CAPTURE_TARGET_FULL, getString(R.string.fadrec_capture_full),
+                getString(R.string.fadrec_capture_full_desc)));
+        showSimplePicker("screen_capture_target", R.string.fadrec_capture_title, items,
+                prefs.getFadRecCaptureTarget(), getString(R.string.fadrec_capture_helper),
+                prefs::setFadRecCaptureTarget);
+    }
+
+    private void showOverlayStylePicker() {
+        ArrayList<OptionItem> items = new ArrayList<>();
+        items.add(new OptionItem(Constants.FADREC_OVERLAY_STYLE_BUBBLE, getString(R.string.fadrec_overlay_style_bubble),
+                getString(R.string.fadrec_overlay_style_bubble_desc)));
+        items.add(new OptionItem(Constants.FADREC_OVERLAY_STYLE_TOOLBAR, getString(R.string.fadrec_overlay_style_toolbar),
+                getString(R.string.fadrec_overlay_style_toolbar_desc)));
+        showSimplePicker("screen_overlay_style", R.string.fadrec_overlay_style_title, items,
+                prefs.getFadRecOverlayStyle(), getString(R.string.fadrec_overlay_style_helper),
+                sel -> {
+                    prefs.setFadRecOverlayStyle(sel);
+                    restartFloatingControlsIfOn();
+                });
+    }
+
+    /** Swaps the running overlay for the chosen style, when floating controls are on. */
+    private void restartFloatingControlsIfOn() {
+        Context ctx = getContext();
+        if (ctx == null || !prefs.isFloatingControlsEnabled()
+                || !android.provider.Settings.canDrawOverlays(ctx)) {
+            return;
+        }
+        try {
+            if (prefs.isFadRecBubbleStyle()) {
+                ctx.stopService(new android.content.Intent(ctx, AnnotationService.class));
+                androidx.core.content.ContextCompat.startForegroundService(ctx,
+                        new android.content.Intent(ctx, FadRecBubbleService.class));
+            } else {
+                ctx.stopService(new android.content.Intent(ctx, FadRecBubbleService.class));
+                androidx.core.content.ContextCompat.startForegroundService(ctx,
+                        new android.content.Intent(ctx, AnnotationService.class));
+            }
+        } catch (Exception e) {
+            FLog.w(TAG, "Could not switch floating controls: " + e.getMessage());
+        }
+    }
+
+    /** Lets a running bubble pick up a changed bubble setting right away. */
+    private void refreshRunningBubble() {
+        Context ctx = getContext();
+        if (ctx == null) return;
+        if (com.fadcam.utils.ServiceUtils.isServiceRunning(ctx, FadRecBubbleService.class)) {
+            try {
+                ctx.startService(new android.content.Intent(ctx, FadRecBubbleService.class)
+                        .setAction(FadRecBubbleService.ACTION_REFRESH_SETTINGS));
+            } catch (Exception e) {
+                FLog.w(TAG, "Could not refresh bubble: " + e.getMessage());
+            }
+        }
+    }
+
+    private void showBubbleHidePicker() {
+        if (!prefs.isFadRecBubbleStyle()) {
+            com.fadcam.Utils.showQuickToast(requireContext(), R.string.fadrec_bubble_only_toast);
+            return;
+        }
+        ArrayList<OptionItem> items = new ArrayList<>();
+        items.add(new OptionItem("on", getString(R.string.fadrec_bubble_hide_on),
+                getString(R.string.fadrec_bubble_hide_on_desc)));
+        items.add(new OptionItem("off", getString(R.string.fadrec_bubble_hide_off),
+                getString(R.string.fadrec_bubble_hide_off_desc)));
+        showSimplePicker("screen_bubble_hide", R.string.fadrec_bubble_hide_title, items,
+                prefs.isFadRecBubbleHiddenWhileRecording() ? "on" : "off",
+                getString(R.string.fadrec_bubble_hide_helper),
+                sel -> {
+                    prefs.setFadRecBubbleHiddenWhileRecording("on".equals(sel));
+                    refreshRunningBubble();
+                });
+    }
+
+    private void showBubbleOpacityPicker() {
+        if (!prefs.isFadRecBubbleStyle()) {
+            com.fadcam.Utils.showQuickToast(requireContext(), R.string.fadrec_bubble_only_toast);
+            return;
+        }
+        ArrayList<OptionItem> items = new ArrayList<>();
+        for (int pct : new int[]{100, 80, 60, 40}) {
+            items.add(new OptionItem(String.valueOf(pct), getString(R.string.fadrec_bubble_opacity_value, pct)));
+        }
+        showSimplePicker("screen_bubble_opacity", R.string.fadrec_bubble_opacity_title, items,
+                String.valueOf(prefs.getFadRecBubbleIdleOpacity()),
+                getString(R.string.fadrec_bubble_opacity_helper),
+                sel -> {
+                    try {
+                        prefs.setFadRecBubbleIdleOpacity(Integer.parseInt(sel));
+                    } catch (NumberFormatException ignored) {
+                    }
+                    refreshRunningBubble();
+                });
+    }
+
+    private void showShakeToStopPicker() {
+        ArrayList<OptionItem> items = new ArrayList<>();
+        items.add(new OptionItem(Constants.SHAKE_OFF, getString(R.string.fadrec_shake_off),
+                getString(R.string.fadrec_shake_off_desc)));
+        items.add(new OptionItem(Constants.SHAKE_LOW, getString(R.string.fadrec_shake_low),
+                getString(R.string.fadrec_shake_low_desc)));
+        items.add(new OptionItem(Constants.SHAKE_MEDIUM, getString(R.string.fadrec_shake_medium),
+                getString(R.string.fadrec_shake_medium_desc)));
+        items.add(new OptionItem(Constants.SHAKE_HIGH, getString(R.string.fadrec_shake_high),
+                getString(R.string.fadrec_shake_high_desc)));
+        showSimplePicker("screen_shake_stop", R.string.fadrec_shake_title, items,
+                prefs.getFadRecShakeToStop(), getString(R.string.fadrec_shake_helper),
+                prefs::setFadRecShakeToStop);
     }
 
     // ── Resolution: dynamically queried from device display ──
@@ -766,6 +1011,15 @@ public class ScreenRecordingSettingsFragment extends Fragment {
                     int rounded = Math.round(d.getRefreshRate());
                     if (rounded >= 24 && rounded <= 120) {
                         result.add(rounded);
+                    }
+                    // Adaptive displays (Pixel 1-120 Hz) report the rate they're running at
+                    // right now, often 60 at rest, so 90/120 were missing. Offer every rate
+                    // the panel supports.
+                    for (android.view.Display.Mode mode : d.getSupportedModes()) {
+                        int r = Math.round(mode.getRefreshRate());
+                        if (r >= 24 && r <= 120) {
+                            result.add(r);
+                        }
                     }
                 }
             } else {

@@ -115,6 +115,8 @@ public class ScreenRecordingService extends Service {
     private Handler backgroundHandler;
     private HandlerThread backgroundThread;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    /** Stops the recording when the phone is shaken (FadRec Settings > Shake to stop). */
+    private com.fadcam.fadrec.ShakeToStopDetector shakeDetector;
     
     // Display metrics
     private int screenWidth;
@@ -427,6 +429,21 @@ public class ScreenRecordingService extends Service {
                         stopSelf();
                     }
                 }
+
+                // Android 14+: called when the user picked "A single app" and that app's
+                // window changes size (rotation, split screen). The frames are scaled into
+                // the fixed-size recording with their aspect ratio kept.
+                @Override
+                public void onCapturedContentResize(int width, int height) {
+                    FLog.d(TAG, "Captured content resized to " + width + "x" + height);
+                }
+
+                // Android 14+: false while the recorded app is in the background or covered.
+                // The video holds the last frame until the app is visible again.
+                @Override
+                public void onCapturedContentVisibilityChanged(boolean isVisible) {
+                    FLog.d(TAG, "Captured content visible: " + isVisible);
+                }
             }, backgroundHandler);
             return true;
         } catch (SecurityException e) {
@@ -586,6 +603,8 @@ public class ScreenRecordingService extends Service {
                 .setAudioSource(audioSource)
                 .setMediaProjection(mediaProjection)
                 .setVideoCodec(sharedPreferencesManager.getScreenRecordingCodec())
+                .setHighAvcProfile(Constants.AVC_PROFILE_HIGH.equals(sharedPreferencesManager.getFadRecAvcProfile()))
+                .setInternalAudioStereo(sharedPreferencesManager.isFadRecInternalAudioStereo())
                 .setWatermarkInfoProvider(createWatermarkInfoProvider());
 
             // Use FileDescriptor for SAF mode, file path for internal storage
@@ -728,6 +747,7 @@ public class ScreenRecordingService extends Service {
             // Tactile confirmation that screen recording started (service-side,
             // gated by the Haptic feedback setting).
             com.fadcam.Utils.vibrateRecordingStart(this);
+            startShakeToStop();
             
             // Reset pause tracking for new recording
             pauseStartTime = 0;
@@ -910,11 +930,40 @@ public class ScreenRecordingService extends Service {
         }
     }
 
+    private void startShakeToStop() {
+        try {
+            String sensitivity = sharedPreferencesManager.getFadRecShakeToStop();
+            if (com.fadcam.fadrec.ShakeToStopDetector.thresholdFor(sensitivity) <= 0f) {
+                return;
+            }
+            if (shakeDetector == null) {
+                shakeDetector = new com.fadcam.fadrec.ShakeToStopDetector(this, mainHandler, () -> {
+                    if (recordingState == ScreenRecordingState.IN_PROGRESS
+                            || recordingState == ScreenRecordingState.PAUSED) {
+                        FLog.i(TAG, "Shake to stop: stopping recording");
+                        Toast.makeText(this, R.string.fadrec_shake_stopped_toast, Toast.LENGTH_SHORT).show();
+                        handleStopRecording();
+                    }
+                });
+            }
+            shakeDetector.start(sensitivity);
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "Shake to stop unavailable: " + e.getMessage());
+        }
+    }
+
+    private void stopShakeToStop() {
+        if (shakeDetector != null) {
+            shakeDetector.stop();
+        }
+    }
+
     /**
      * Handles stop recording request.
      */
     private void handleStopRecording() {
         FLog.d(TAG, "handleStopRecording: Stopping screen recording");
+        stopShakeToStop();
         
         if (recordingState == ScreenRecordingState.NONE || recordingState == ScreenRecordingState.STOPPING) {
             FLog.w(TAG, "No recording in progress or already stopping");
@@ -942,6 +991,7 @@ public class ScreenRecordingService extends Service {
 
     private void stopScreenRecording() {
         FLog.d(TAG, "stopScreenRecording: Finalizing recording");
+        stopShakeToStop();
         
         try {
             // Stop recording pipeline
@@ -1503,6 +1553,7 @@ public class ScreenRecordingService extends Service {
     @Override
     public void onDestroy() {
         FLog.d(TAG, "onDestroy: Cleaning up");
+        stopShakeToStop();
         
         // Stop recording if still in progress
         if (recordingState != ScreenRecordingState.NONE) {

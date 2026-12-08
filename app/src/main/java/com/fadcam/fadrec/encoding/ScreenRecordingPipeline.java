@@ -81,6 +81,10 @@ public class ScreenRecordingPipeline {
     private final int videoBitrate;
     private final boolean enableAudio;
     private final String audioSource;
+    /** AVC High profile when the encoder supports it (else Baseline). */
+    private final boolean useHighAvcProfile;
+    /** Internal audio in stereo; mic recordings stay mono. */
+    private final boolean internalAudioStereo;
     private boolean isBtSco = false;
     private final String outputFilePath;
     private final FileDescriptor outputFd;
@@ -247,6 +251,8 @@ public class ScreenRecordingPipeline {
         private long maxFileSizeBytes = Long.MAX_VALUE;
         private SegmentCallback segmentCallback;
         private VideoCodec videoCodec = VideoCodec.AVC;
+        private boolean useHighAvcProfile = true;
+        private boolean internalAudioStereo = true;
 
         public Builder(Context context) {
             this.context = context.getApplicationContext();
@@ -279,6 +285,18 @@ public class ScreenRecordingPipeline {
             return this;
         }
         
+        /** true = AVC High profile when supported; false = Baseline. */
+        public Builder setHighAvcProfile(boolean high) {
+            this.useHighAvcProfile = high;
+            return this;
+        }
+
+        /** true = internal audio recorded in stereo; mic stays mono. */
+        public Builder setInternalAudioStereo(boolean stereo) {
+            this.internalAudioStereo = stereo;
+            return this;
+        }
+
         public Builder setEnableAudio(boolean enable) {
             this.enableAudio = enable;
             return this;
@@ -354,6 +372,8 @@ public class ScreenRecordingPipeline {
         this.videoBitrate = builder.videoBitrate;
         this.enableAudio = builder.enableAudio;
         this.audioSource = builder.audioSource;
+        this.useHighAvcProfile = builder.useHighAvcProfile;
+        this.internalAudioStereo = builder.internalAudioStereo;
         this.outputFilePath = builder.outputFilePath;
         this.outputFd = builder.outputFd;
         this.mediaProjection = builder.mediaProjection;
@@ -537,6 +557,21 @@ public class ScreenRecordingPipeline {
         throw new IOException("Failed to initialize video encoder (tried hardware and software)", lastException);
     }
 
+    private static boolean encoderSupportsAvcHigh(MediaCodec encoder) {
+        try {
+            MediaCodecInfo.CodecCapabilities caps = encoder.getCodecInfo()
+                    .getCapabilitiesForType(VideoCodec.AVC.getMimeType());
+            for (MediaCodecInfo.CodecProfileLevel pl : caps.profileLevels) {
+                if (pl.profile == MediaCodecInfo.CodecProfileLevel.AVCProfileHigh) {
+                    return true;
+                }
+            }
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "Could not read AVC profiles: " + e.getMessage());
+        }
+        return false;
+    }
+
     @Nullable
     private String findSoftwareAvcEncoderName() {
         try {
@@ -574,18 +609,33 @@ public class ScreenRecordingPipeline {
         format.setInteger(MediaFormat.KEY_FRAME_RATE, videoFramerate);
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, VIDEO_IFRAME_INTERVAL);
 
-        // Baseline profile for maximum compatibility. Only meaningful for AVC — HEVC
-        // encoders pick their own level, and forcing a profile can be rejected.
-        if (VideoCodec.AVC.getMimeType().equals(videoMimeType)) {
-            format.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline);
-        }
-
         // Bitrate mode: VBR for quality, CBR for consistent bitrate
         format.setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR);
 
-        //     isSoftware ? "software" : "hardware", width, height, videoFramerate, effectiveBitrate));
+        // AVC profile (FadRec Settings > Encoder profile). High gives noticeably sharper text
+        // and motion than Baseline at the same bitrate; Baseline only matters for very old
+        // players. Only meaningful for AVC: HEVC encoders pick their own profile.
+        boolean isAvc = VideoCodec.AVC.getMimeType().equals(videoMimeType);
+        boolean wantHigh = isAvc && useHighAvcProfile && encoderSupportsAvcHigh(encoder);
+        if (isAvc) {
+            format.setInteger(MediaFormat.KEY_PROFILE, wantHigh
+                    ? MediaCodecInfo.CodecProfileLevel.AVCProfileHigh
+                    : MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline);
+        }
 
-        encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        try {
+            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        } catch (RuntimeException e) {
+            if (!wantHigh) throw e;
+            // Encoder refused High at this size or rate: fall back to Baseline instead of failing
+            FLog.w(TAG, "AVC High profile rejected, using Baseline: " + e.getMessage());
+            encoder.reset();
+            format.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline);
+            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            wantHigh = false;
+        }
+        FLog.i(TAG, "Video encoder configured: " + width + "x" + height + " @" + videoFramerate
+                + "fps " + effectiveBitrate + "bps " + (isAvc ? (wantHigh ? "AVC High" : "AVC Baseline") : videoMimeType));
         encoderInputSurface = encoder.createInputSurface();
     }
     
@@ -754,7 +804,11 @@ public class ScreenRecordingPipeline {
         try {
             // Audio format configuration
             int sampleRate = Constants.DEFAULT_AUDIO_SAMPLING_RATE;
-            int channelConfig = AudioFormat.CHANNEL_IN_MONO;
+            boolean stereo = internalAudioStereo
+                    && Constants.AUDIO_SOURCE_INTERNAL.equals(audioSource)
+                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
+            int channelConfig = stereo ? AudioFormat.CHANNEL_IN_STEREO : AudioFormat.CHANNEL_IN_MONO;
+            int channelCount = stereo ? 2 : 1;
             int audioFormat = AudioFormat.ENCODING_PCM_16BIT;
             
             // Calculate buffer size
@@ -777,7 +831,7 @@ public class ScreenRecordingPipeline {
                     .setAudioFormat(new AudioFormat.Builder()
                         .setEncoding(audioFormat)
                         .setSampleRate(sampleRate)
-                        .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                        .setChannelMask(channelConfig)
                         .build())
                     .setBufferSizeInBytes(bufferSize)
                     .build();
@@ -845,7 +899,7 @@ public class ScreenRecordingPipeline {
 
             // Create audio encoder (AAC)
             MediaFormat audioFormat_encoder = MediaFormat.createAudioFormat(
-                MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, 1);
+                MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, channelCount);
             audioFormat_encoder.setInteger(MediaFormat.KEY_AAC_PROFILE, 
                 MediaCodecInfo.CodecProfileLevel.AACObjectLC);
             audioFormat_encoder.setInteger(MediaFormat.KEY_BIT_RATE, Constants.DEFAULT_AUDIO_BITRATE);
@@ -854,7 +908,8 @@ public class ScreenRecordingPipeline {
             audioEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
             audioEncoder.configure(audioFormat_encoder, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             
-            FLog.d(TAG, "Audio encoder initialized: AAC, " + sampleRate + "Hz, source=" + audioSource);
+            FLog.d(TAG, "Audio encoder initialized: AAC, " + sampleRate + "Hz, "
+                    + (channelCount == 2 ? "stereo" : "mono") + ", source=" + audioSource);
             
         } catch (IOException e) {
             FLog.e(TAG, "Failed to initialize audio encoder (source: " + audioSource + ")", e);
