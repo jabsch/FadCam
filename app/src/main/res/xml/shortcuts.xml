@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- First so launchers that show only the top few shortcuts still list it -->
+    <shortcut
+        android:id="@+id/fadrec_bubble_toggle"
+        android:enabled="true"
+        android:icon="@drawable/fadrec_bubble_shortcut"
+        android:shortcutShortLabel="@string/shortcut_fadrec_bubble"
+        android:shortcutLongLabel="@string/shortcut_fadrec_bubble_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.fadcam.fadrec.ui.FadRecBubbleToggleActivity"
+            android:targetPackage="@string/shortcut_target_package" />
+    </shortcut>
+
     <shortcut
         android:id="@+id/record_toggle"
         android:enabled="true"

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pre-Android 8 fallback; Android 8+ uses drawable-anydpi-v26/fadrec_bubble_shortcut.xml -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/fadrec_bubble_shortcut_bg" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/fadrec_bubble_shortcut_fg" />
+</layer-list>
