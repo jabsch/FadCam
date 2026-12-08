@@ -2953,6 +2953,82 @@ public class SharedPreferencesManager {
             .apply();
     }
 
+    // ── FadRec bubble, capture target, shake to stop, encoder quality ──
+
+    public String getFadRecOverlayStyle() {
+        String v = sharedPreferences.getString(Constants.PREF_FADREC_OVERLAY_STYLE, Constants.FADREC_OVERLAY_STYLE_TOOLBAR);
+        return Constants.FADREC_OVERLAY_STYLE_BUBBLE.equals(v) ? v : Constants.FADREC_OVERLAY_STYLE_TOOLBAR;
+    }
+
+    public void setFadRecOverlayStyle(String style) {
+        sharedPreferences.edit().putString(Constants.PREF_FADREC_OVERLAY_STYLE, style).apply();
+    }
+
+    public boolean isFadRecBubbleStyle() {
+        return Constants.FADREC_OVERLAY_STYLE_BUBBLE.equals(getFadRecOverlayStyle());
+    }
+
+    public boolean isFadRecBubbleHiddenWhileRecording() {
+        return safeGetBoolean(Constants.PREF_FADREC_BUBBLE_HIDE_WHILE_RECORDING, true);
+    }
+
+    public void setFadRecBubbleHiddenWhileRecording(boolean hide) {
+        sharedPreferences.edit().putBoolean(Constants.PREF_FADREC_BUBBLE_HIDE_WHILE_RECORDING, hide).apply();
+    }
+
+    public int getFadRecBubbleIdleOpacity() {
+        int v;
+        try {
+            v = sharedPreferences.getInt(Constants.PREF_FADREC_BUBBLE_IDLE_OPACITY, 60);
+        } catch (ClassCastException e) {
+            v = 60;
+        }
+        return Math.max(30, Math.min(100, v));
+    }
+
+    public void setFadRecBubbleIdleOpacity(int percent) {
+        sharedPreferences.edit().putInt(Constants.PREF_FADREC_BUBBLE_IDLE_OPACITY, Math.max(30, Math.min(100, percent))).apply();
+    }
+
+    public String getFadRecShakeToStop() {
+        String v = sharedPreferences.getString(Constants.PREF_FADREC_SHAKE_TO_STOP, Constants.SHAKE_MEDIUM);
+        if (Constants.SHAKE_OFF.equals(v) || Constants.SHAKE_LOW.equals(v)
+                || Constants.SHAKE_MEDIUM.equals(v) || Constants.SHAKE_HIGH.equals(v)) {
+            return v;
+        }
+        return Constants.SHAKE_MEDIUM;
+    }
+
+    public void setFadRecShakeToStop(String value) {
+        sharedPreferences.edit().putString(Constants.PREF_FADREC_SHAKE_TO_STOP, value).apply();
+    }
+
+    public String getFadRecCaptureTarget() {
+        String v = sharedPreferences.getString(Constants.PREF_FADREC_CAPTURE_TARGET, Constants.CAPTURE_TARGET_ASK);
+        return Constants.CAPTURE_TARGET_FULL.equals(v) ? v : Constants.CAPTURE_TARGET_ASK;
+    }
+
+    public void setFadRecCaptureTarget(String value) {
+        sharedPreferences.edit().putString(Constants.PREF_FADREC_CAPTURE_TARGET, value).apply();
+    }
+
+    public String getFadRecAvcProfile() {
+        String v = sharedPreferences.getString(Constants.PREF_FADREC_AVC_PROFILE, Constants.AVC_PROFILE_HIGH);
+        return Constants.AVC_PROFILE_BASELINE.equals(v) ? v : Constants.AVC_PROFILE_HIGH;
+    }
+
+    public void setFadRecAvcProfile(String value) {
+        sharedPreferences.edit().putString(Constants.PREF_FADREC_AVC_PROFILE, value).apply();
+    }
+
+    public boolean isFadRecInternalAudioStereo() {
+        return safeGetBoolean(Constants.PREF_FADREC_INTERNAL_AUDIO_STEREO, true);
+    }
+
+    public void setFadRecInternalAudioStereo(boolean stereo) {
+        sharedPreferences.edit().putBoolean(Constants.PREF_FADREC_INTERNAL_AUDIO_STEREO, stereo).apply();
+    }
+
     /**
      * Gets the elapsed time labels visibility preference for screen recording.
      * @return true to show labels (d/h/m/s), false to hide

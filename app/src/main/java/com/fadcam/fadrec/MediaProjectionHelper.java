@@ -69,6 +69,21 @@ public class MediaProjectionHelper {
             return null;
         }
         
+        // Android 14+: the system prompt can offer "A single app" as well as "Entire screen".
+        // FadRec Settings > What to record picks whether that choice is shown or the prompt
+        // goes straight to the entire screen.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            try {
+                String target = com.fadcam.SharedPreferencesManager.getInstance(context).getFadRecCaptureTarget();
+                android.media.projection.MediaProjectionConfig config =
+                        Constants.CAPTURE_TARGET_FULL.equals(target)
+                                ? android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay()
+                                : android.media.projection.MediaProjectionConfig.createConfigForUserChoice();
+                return mediaProjectionManager.createScreenCaptureIntent(config);
+            } catch (Exception e) {
+                FLog.w(TAG, "Capture config not accepted, using the default prompt: " + e.getMessage());
+            }
+        }
         return mediaProjectionManager.createScreenCaptureIntent();
     }
     

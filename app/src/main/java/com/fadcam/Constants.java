@@ -392,6 +392,32 @@ public abstract class Constants {
      */
     public static final String PREF_SCREEN_RECORDING_CODEC = "screen_recording_codec";
     public static final String PREF_SCREEN_RECORDING_ORIENTATION = "screen_recording_orientation";
+
+    // FadRec floating bubble, capture target and shake-to-stop
+    /** "toolbar" = full annotation toolbar overlay, "bubble" = compact floating bubble. */
+    public static final String PREF_FADREC_OVERLAY_STYLE = "fadrec_overlay_style";
+    public static final String FADREC_OVERLAY_STYLE_TOOLBAR = "toolbar";
+    public static final String FADREC_OVERLAY_STYLE_BUBBLE = "bubble";
+    /** Hide the compact bubble while a recording is running or paused. */
+    public static final String PREF_FADREC_BUBBLE_HIDE_WHILE_RECORDING = "fadrec_bubble_hide_while_recording";
+    /** Bubble opacity when idle, in percent (30-100). */
+    public static final String PREF_FADREC_BUBBLE_IDLE_OPACITY = "fadrec_bubble_idle_opacity";
+    /** Shake-to-stop sensitivity: "off", "low", "medium", "high". */
+    public static final String PREF_FADREC_SHAKE_TO_STOP = "fadrec_shake_to_stop";
+    public static final String SHAKE_OFF = "off";
+    public static final String SHAKE_LOW = "low";
+    public static final String SHAKE_MEDIUM = "medium";
+    public static final String SHAKE_HIGH = "high";
+    /** What the system capture prompt offers: "ask" (one app or entire screen) or "full" (entire screen only). */
+    public static final String PREF_FADREC_CAPTURE_TARGET = "fadrec_capture_target";
+    public static final String CAPTURE_TARGET_ASK = "ask";
+    public static final String CAPTURE_TARGET_FULL = "full";
+    /** H.264 profile for screen recordings: "high" (better quality per bit) or "baseline" (oldest players). */
+    public static final String PREF_FADREC_AVC_PROFILE = "fadrec_avc_profile";
+    public static final String AVC_PROFILE_HIGH = "high";
+    public static final String AVC_PROFILE_BASELINE = "baseline";
+    /** Record internal audio in stereo (true) or mono (false). */
+    public static final String PREF_FADREC_INTERNAL_AUDIO_STEREO = "fadrec_internal_audio_stereo";
     public static final int DEFAULT_SCREEN_RECORDING_WIDTH = 1920; // FHD
     public static final int DEFAULT_SCREEN_RECORDING_HEIGHT = 1080; // FHD
     public static final int DEFAULT_SCREEN_RECORDING_FPS = 30;

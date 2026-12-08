@@ -293,6 +293,13 @@ public class FadRecHomeFragment extends HomeFragment {
                 @Override
                 public void onReceive(Context context, Intent intent) {
                     String action = intent.getAction();
+                    // Switching Floating controls to the compact bubble stops the toolbar
+                    // service; its "stopped" signal must not turn the bubble's switch off
+                    if ("com.fadcam.fadrec.ANNOTATION_SERVICE_STOPPED".equals(action)
+                            && sharedPreferencesManager != null
+                            && sharedPreferencesManager.isFadRecBubbleStyle()) {
+                        return;
+                    }
                     if ("com.fadcam.fadrec.ANNOTATION_SERVICE_STOPPED".equals(action) || 
                         "com.fadcam.fadrec.ACTION_SERVICE_TERMINATED".equals(action)) {
                         // Service stopped or terminated, turn off the menu switch
@@ -744,7 +751,20 @@ public class FadRecHomeFragment extends HomeFragment {
      * Start the unified annotation overlay service.
      */
     private void startAnnotationService() {
+        // Compact bubble chosen in FadRec Settings > Floating controls
+        if (sharedPreferencesManager != null && sharedPreferencesManager.isFadRecBubbleStyle()) {
+            try {
+                requireContext().stopService(new android.content.Intent(requireContext(), AnnotationService.class));
+                android.content.Intent bubble = new android.content.Intent(requireContext(), FadRecBubbleService.class);
+                androidx.core.content.ContextCompat.startForegroundService(requireContext(), bubble);
+                FLog.d(TAG, "Floating bubble started");
+            } catch (Exception e) {
+                FLog.e(TAG, "Error starting floating bubble", e);
+            }
+            return;
+        }
         try {
+            requireContext().stopService(new android.content.Intent(requireContext(), FadRecBubbleService.class));
             // Show Material Design loading dialog while service initializes
             if (loadingDialog == null || !loadingDialog.isShowing()) {
                 // Create Material Design dialog with custom layout
@@ -789,6 +809,7 @@ public class FadRecHomeFragment extends HomeFragment {
                 AnnotationService.class
             );
             requireContext().stopService(intent);
+            requireContext().stopService(new android.content.Intent(requireContext(), FadRecBubbleService.class));
             FLog.d(TAG, "Annotation service stopped");
         } catch (Exception e) {
             FLog.e(TAG, "Error stopping annotation service", e);
