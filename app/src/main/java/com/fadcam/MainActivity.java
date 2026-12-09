@@ -1457,10 +1457,30 @@ public class MainActivity extends AppCompatActivity {
         return null;
     }
 
+    /**
+     * The compact FadRec bubble stays up across app launches once it is on, like other
+     * screen recorders: bring it back when JaCam opens if it was killed or the phone restarted.
+     */
+    private void ensureFadRecBubble() {
+        try {
+            SharedPreferencesManager p = SharedPreferencesManager.getInstance(this);
+            if (p.isFloatingControlsEnabled() && p.isFadRecBubbleStyle()
+                    && android.provider.Settings.canDrawOverlays(this)
+                    && !com.fadcam.utils.ServiceUtils.isServiceRunning(this,
+                            com.fadcam.fadrec.ui.FadRecBubbleService.class)) {
+                androidx.core.content.ContextCompat.startForegroundService(this,
+                        new Intent(this, com.fadcam.fadrec.ui.FadRecBubbleService.class));
+            }
+        } catch (Exception e) {
+            com.fadcam.FLog.w("MainActivity", "Could not start FadRec bubble: " + e.getMessage());
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         resumedInstance = new java.lang.ref.WeakReference<>(this);
+        ensureFadRecBubble();
         // state)-----------
         applyCloakIfNeeded(false); // hide decoy overlay while active
         try {
