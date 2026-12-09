@@ -32,6 +32,7 @@ public class ShortcutsManager {
     public static final String ID_SHOT_FRONT = "capture_photo_front";
     public static final String ID_SCREENSHOT = "capture_screenshot";
     public static final String ID_VOICE = "voice_toggle";
+    public static final String ID_FADREC_BUBBLE = "fadrec_bubble_toggle";
     public static final String ID_START_ZOOM_0_5 = "record_start_zoom_0_5";
     public static final String ID_START_ZOOM_1 = "record_start_zoom_1";
     public static final String ID_START_ZOOM_2 = "record_start_zoom_2";
@@ -93,6 +94,8 @@ public class ShortcutsManager {
                 return activityIntent(context, "com.fadcam.ScreenShotCaptureActivity");
             case ID_VOICE:
                 return activityIntent(context, "com.fadcam.VoiceRecordingToggleActivity");
+            case ID_FADREC_BUBBLE:
+                return activityIntent(context, "com.fadcam.fadrec.ui.FadRecBubbleToggleActivity");
             default:
                 return null;
         }
@@ -114,6 +117,7 @@ public class ShortcutsManager {
             case ID_SHOT_FRONT: res = com.fadcam.R.string.shortcut_take_photo_front; break;
             case ID_SCREENSHOT: res = com.fadcam.R.string.shortcut_take_screenshot; break;
             case ID_VOICE: res = com.fadcam.R.string.shortcut_voice_recording; break;
+            case ID_FADREC_BUBBLE: res = com.fadcam.R.string.shortcut_fadrec_bubble; break;
             case ID_START_ZOOM_0_5: res = com.fadcam.R.string.shortcut_start_zoom_0_5; break;
             case ID_START_ZOOM_1: res = com.fadcam.R.string.shortcut_start_zoom_1; break;
             case ID_START_ZOOM_2: res = com.fadcam.R.string.shortcut_start_zoom_2; break;
@@ -137,6 +141,7 @@ public class ShortcutsManager {
             case ID_SHOT_FRONT: return com.fadcam.R.drawable.fadshot_front_shortcut;
             case ID_SCREENSHOT: return com.fadcam.R.drawable.fadrec_screenshot_shortcut;
             case ID_VOICE: return com.fadcam.R.drawable.voice_shortcut;
+            case ID_FADREC_BUBBLE: return com.fadcam.R.drawable.fadrec_bubble_shortcut;
             case ID_START_ZOOM_0_5: return com.fadcam.R.drawable.start_zoom_0_5_shortcut;
             case ID_START_ZOOM_1: return com.fadcam.R.drawable.start_zoom_1_shortcut;
             case ID_START_ZOOM_2: return com.fadcam.R.drawable.start_zoom_2_shortcut;
@@ -330,6 +335,17 @@ public class ShortcutsManager {
                 com.fadcam.R.drawable.toggle_recording_shortcut,
                 ctx.getString(com.fadcam.R.string.shortcut_toggle_recording),
                 ctx.getString(com.fadcam.R.string.shortcut_toggle_recording_long)
+            )
+        );
+        // FadRec floating bubble on/off, second so the Pixel launcher (which shows only
+        // the first four) lists it. Stop moves to fifth: the toggle above also stops.
+        list.add(
+            buildShortcut(
+                ID_FADREC_BUBBLE,
+                intentFor(ctx, ID_FADREC_BUBBLE),
+                com.fadcam.R.drawable.fadrec_bubble_shortcut,
+                ctx.getString(com.fadcam.R.string.shortcut_fadrec_bubble),
+                ctx.getString(com.fadcam.R.string.shortcut_fadrec_bubble_long)
             )
         );
         // Voice (audio-only) recording toggle, near the top so launchers that
