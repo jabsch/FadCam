@@ -337,17 +337,9 @@ public class ShortcutsManager {
                 ctx.getString(com.fadcam.R.string.shortcut_toggle_recording_long)
             )
         );
-        // FadRec floating bubble on/off, second so the Pixel launcher (which shows only
-        // the first four) lists it. Stop moves to fifth: the toggle above also stops.
-        list.add(
-            buildShortcut(
-                ID_FADREC_BUBBLE,
-                intentFor(ctx, ID_FADREC_BUBBLE),
-                com.fadcam.R.drawable.fadrec_bubble_shortcut,
-                ctx.getString(com.fadcam.R.string.shortcut_fadrec_bubble),
-                ctx.getString(com.fadcam.R.string.shortcut_fadrec_bubble_long)
-            )
-        );
+        // The FadRec "Floating bubble" shortcut is a manifest (static) shortcut, which
+        // launchers list before these, so it is always among the visible few. Its id must
+        // never be published here: setDynamicShortcuts() rejects manifest ids.
         // Voice (audio-only) recording toggle, near the top so launchers that
         // show only the first few dynamic shortcuts still offer it.
         list.add(
@@ -490,7 +482,10 @@ public class ShortcutsManager {
             android.content.pm.ShortcutManager shortcutManager =
                 ctx.getSystemService(android.content.pm.ShortcutManager.class);
             if (shortcutManager != null) {
-                int maxCount = shortcutManager.getMaxShortcutCountPerActivity();
+                // Manifest shortcuts (Floating bubble) count toward the same per-activity
+                // limit; going over it makes setDynamicShortcuts() throw
+                int maxCount = shortcutManager.getMaxShortcutCountPerActivity()
+                        - shortcutManager.getManifestShortcuts().size();
                 if (maxCount > 0 && list.size() > maxCount) {
                     published = new ArrayList<>(list.subList(0, maxCount));
                 }

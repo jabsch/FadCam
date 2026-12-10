@@ -28,6 +28,12 @@ public class FadRecBubbleToggleActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Exported so the launcher can start it like the other shortcut targets; other
+        // apps need Security > Allow Other Apps to Trigger
+        if (!com.fadcam.ExternalTriggerGate.allows(this)) {
+            finish();
+            return;
+        }
         try {
             toggle();
         } catch (Exception e) {

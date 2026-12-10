@@ -476,7 +476,7 @@
 
         <!-- Compact floating bubble for FadRec (Settings > Floating controls > Compact bubble) -->
         <!-- Invisible target of the "Floating bubble" launcher shortcut: toggles the bubble -->
-        <activity android:name=".fadrec.ui.FadRecBubbleToggleActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:exported="false" android:documentLaunchMode="never" android:taskAffinity="" android:allowTaskReparenting="false" />
+        <activity android:name=".fadrec.ui.FadRecBubbleToggleActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:exported="true" android:documentLaunchMode="never" android:taskAffinity="" android:allowTaskReparenting="false" />
         <service android:name=".fadrec.ui.FadRecBubbleService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse" />
 
         <!-- Transparent dialog activity for color picker -->
