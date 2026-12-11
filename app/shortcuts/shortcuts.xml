@@ -13,7 +13,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.fadrec.ui.FadRecBubbleToggleActivity"
-            android:targetPackage="@string/shortcut_target_package" />
+            android:targetPackage="@@APPLICATION_ID@@" />
     </shortcut>
 
     <shortcut
@@ -25,7 +25,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.RecordingToggleActivity"
-            android:targetPackage="@string/shortcut_target_package" />
+            android:targetPackage="@@APPLICATION_ID@@" />
     </shortcut>
 
     <shortcut
@@ -38,7 +38,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.TorchToggleActivity"
-            android:targetPackage="@string/shortcut_target_package" />
+            android:targetPackage="@@APPLICATION_ID@@" />
     </shortcut>
 
     <shortcut
@@ -50,7 +50,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.RecordingStartActivity"
-            android:targetPackage="@string/shortcut_target_package">
+            android:targetPackage="@@APPLICATION_ID@@">
             <extra
                 android:name="shortcut_camera_mode"
                 android:value="back" />
@@ -66,7 +66,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.RecordingStartActivity"
-            android:targetPackage="@string/shortcut_target_package">
+            android:targetPackage="@@APPLICATION_ID@@">
             <extra
                 android:name="shortcut_camera_mode"
                 android:value="front" />
@@ -82,7 +82,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.RecordingStartActivity"
-            android:targetPackage="@string/shortcut_target_package">
+            android:targetPackage="@@APPLICATION_ID@@">
             <extra
                 android:name="shortcut_camera_mode"
                 android:value="current" />
@@ -98,7 +98,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.RecordingStartActivity"
-            android:targetPackage="@string/shortcut_target_package">
+            android:targetPackage="@@APPLICATION_ID@@">
             <extra
                 android:name="shortcut_camera_mode"
                 android:value="dual" />
@@ -114,7 +114,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.RecordingStopActivity"
-            android:targetPackage="@string/shortcut_target_package" />
+            android:targetPackage="@@APPLICATION_ID@@" />
     </shortcut>
 
     <shortcut
@@ -126,7 +126,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.PhotoCaptureActivity"
-            android:targetPackage="@string/shortcut_target_package" />
+            android:targetPackage="@@APPLICATION_ID@@" />
     </shortcut>
 
     <shortcut
@@ -138,7 +138,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.PhotoCaptureActivity"
-            android:targetPackage="@string/shortcut_target_package">
+            android:targetPackage="@@APPLICATION_ID@@">
             <extra
                 android:name="shortcut_photo_camera_mode"
                 android:value="front" />
@@ -154,6 +154,6 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.fadcam.ScreenShotCaptureActivity"
-            android:targetPackage="@string/shortcut_target_package" />
+            android:targetPackage="@@APPLICATION_ID@@" />
     </shortcut>
 </shortcuts>

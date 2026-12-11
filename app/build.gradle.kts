@@ -34,8 +34,8 @@ android {
         minSdk = 24
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 269
-        versionName = "4.0.216"
+        versionCode = 270
+        versionName = "4.0.217"
         vectorDrawables.useSupportLibrary = true
         
         // Fix 16KB native library alignment for Android 15
@@ -171,10 +171,28 @@ android {
     // Dynamic APK output names: JaCam_<flavor>_v<versionName><suffix>-<abi>.apk
     // (default flavor has no <flavor> part; universal APK gets the literal "-universal")
     applicationVariants.all {
-        // res/xml/shortcuts.xml must name the installed package, which differs per
-        // variant (.beta, .pro, ...). A hardcoded "com.fadcam" made every static
-        // launcher shortcut fail with "app isn't installed" on non-release builds.
-        resValue("string", "shortcut_target_package", applicationId)
+        // Launcher shortcuts (res/xml/shortcuts.xml) must name the installed package as
+        // literal text: Android reads targetPackage with the system's resources, so a
+        // @string reference resolves to the wrong value and the shortcut says "App isn't
+        // installed". The package differs per variant (.beta, .pro, ...), so the file is
+        // generated from app/shortcuts/shortcuts.xml with this variant's applicationId.
+        val shortcutsVariant = name
+        val shortcutsAppId = applicationId
+        val shortcutsTemplate = project.file("shortcuts/shortcuts.xml")
+        val shortcutsOutDir = project.layout.buildDirectory.dir("generated/res/launcherShortcuts/$shortcutsVariant")
+        val shortcutsTask = project.tasks.register(
+            "generate${shortcutsVariant.replaceFirstChar { it.uppercase() }}LauncherShortcuts"
+        ) {
+            inputs.file(shortcutsTemplate)
+            inputs.property("applicationId", shortcutsAppId)
+            outputs.dir(shortcutsOutDir)
+            doLast {
+                val out = shortcutsOutDir.get().file("xml/shortcuts.xml").asFile
+                out.parentFile.mkdirs()
+                out.writeText(shortcutsTemplate.readText().replace("@@APPLICATION_ID@@", shortcutsAppId))
+            }
+        }
+        registerGeneratedResFolders(project.files(shortcutsOutDir).builtBy(shortcutsTask))
         val versionName = "${defaultConfig.versionName}${buildType.versionNameSuffix.orEmpty()}"
         val flavor = if (flavorName != "default") "${flavorName}_" else ""
         outputs.all {
