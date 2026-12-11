@@ -2983,17 +2983,93 @@ public class SharedPreferencesManager {
         } catch (ClassCastException e) {
             v = 60;
         }
-        return Math.max(30, Math.min(100, v));
+        return Math.max(10, Math.min(100, v));
     }
 
     public void setFadRecBubbleIdleOpacity(int percent) {
-        sharedPreferences.edit().putInt(Constants.PREF_FADREC_BUBBLE_IDLE_OPACITY, Math.max(30, Math.min(100, percent))).apply();
+        sharedPreferences.edit().putInt(Constants.PREF_FADREC_BUBBLE_IDLE_OPACITY, Math.max(10, Math.min(100, percent))).apply();
+    }
+
+    private String getStringIn(String key, String def, String... allowed) {
+        String v;
+        try {
+            v = sharedPreferences.getString(key, def);
+        } catch (ClassCastException e) {
+            return def;
+        }
+        for (String a : allowed) {
+            if (a.equals(v)) return v;
+        }
+        return def;
+    }
+
+    public String getFadRecBubbleSize() {
+        return getStringIn(Constants.PREF_FADREC_BUBBLE_SIZE, Constants.BUBBLE_SIZE_MEDIUM,
+                Constants.BUBBLE_SIZE_SMALL, Constants.BUBBLE_SIZE_MEDIUM,
+                Constants.BUBBLE_SIZE_LARGE, Constants.BUBBLE_SIZE_XLARGE);
+    }
+
+    public void setFadRecBubbleSize(String value) {
+        sharedPreferences.edit().putString(Constants.PREF_FADREC_BUBBLE_SIZE, value).apply();
+    }
+
+    public String getFadRecBubbleShape() {
+        return getStringIn(Constants.PREF_FADREC_BUBBLE_SHAPE, Constants.BUBBLE_SHAPE_CIRCLE,
+                Constants.BUBBLE_SHAPE_CIRCLE, Constants.BUBBLE_SHAPE_ROUNDED, Constants.BUBBLE_SHAPE_SQUARE);
+    }
+
+    public void setFadRecBubbleShape(String value) {
+        sharedPreferences.edit().putString(Constants.PREF_FADREC_BUBBLE_SHAPE, value).apply();
+    }
+
+    public String getFadRecBubbleLook() {
+        return getStringIn(Constants.PREF_FADREC_BUBBLE_LOOK, Constants.BUBBLE_LOOK_FILLED,
+                Constants.BUBBLE_LOOK_FILLED, Constants.BUBBLE_LOOK_RING);
+    }
+
+    public void setFadRecBubbleLook(String value) {
+        sharedPreferences.edit().putString(Constants.PREF_FADREC_BUBBLE_LOOK, value).apply();
+    }
+
+    /** Color key from {@link com.fadcam.fadrec.ui.FadRecBubbleService#COLOR_KEYS}. */
+    public String getFadRecBubbleColor() {
+        return getStringIn(Constants.PREF_FADREC_BUBBLE_COLOR, Constants.BUBBLE_COLOR_DARK,
+                com.fadcam.fadrec.ui.FadRecBubbleService.COLOR_KEYS);
+    }
+
+    public void setFadRecBubbleColor(String value) {
+        sharedPreferences.edit().putString(Constants.PREF_FADREC_BUBBLE_COLOR, value).apply();
+    }
+
+    public String getFadRecBubbleEdge() {
+        return getStringIn(Constants.PREF_FADREC_BUBBLE_EDGE, Constants.BUBBLE_EDGE_MOSTLY,
+                Constants.BUBBLE_EDGE_GAP, Constants.BUBBLE_EDGE_FLUSH,
+                Constants.BUBBLE_EDGE_TUCKED, Constants.BUBBLE_EDGE_HALF, Constants.BUBBLE_EDGE_MOSTLY);
+    }
+
+    public void setFadRecBubbleEdge(String value) {
+        sharedPreferences.edit().putString(Constants.PREF_FADREC_BUBBLE_EDGE, value).apply();
+    }
+
+    public int getFadRecShakeCount() {
+        int v;
+        try {
+            v = sharedPreferences.getInt(Constants.PREF_FADREC_SHAKE_COUNT, 2);
+        } catch (ClassCastException e) {
+            v = 2;
+        }
+        return Math.max(1, Math.min(3, v));
+    }
+
+    public void setFadRecShakeCount(int count) {
+        sharedPreferences.edit().putInt(Constants.PREF_FADREC_SHAKE_COUNT, Math.max(1, Math.min(3, count))).apply();
     }
 
     public String getFadRecShakeToStop() {
         String v = sharedPreferences.getString(Constants.PREF_FADREC_SHAKE_TO_STOP, Constants.SHAKE_MEDIUM);
         if (Constants.SHAKE_OFF.equals(v) || Constants.SHAKE_LOW.equals(v)
-                || Constants.SHAKE_MEDIUM.equals(v) || Constants.SHAKE_HIGH.equals(v)) {
+                || Constants.SHAKE_MEDIUM.equals(v) || Constants.SHAKE_HIGH.equals(v)
+                || Constants.SHAKE_VERY_HIGH.equals(v) || Constants.SHAKE_MAX.equals(v)) {
             return v;
         }
         return Constants.SHAKE_MEDIUM;

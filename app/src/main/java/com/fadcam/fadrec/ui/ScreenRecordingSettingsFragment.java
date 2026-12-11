@@ -71,6 +71,12 @@ public class ScreenRecordingSettingsFragment extends Fragment {
     private TextView valueBubbleHide;
     private TextView valueBubbleOpacity;
     private TextView valueShakeStop;
+    private TextView valueBubbleLook;
+    private TextView valueBubbleSize;
+    private TextView valueBubbleShape;
+    private TextView valueBubbleColor;
+    private TextView valueBubbleEdge;
+    private TextView valueShakeCount;
 
     @Nullable
     @Override
@@ -99,6 +105,12 @@ public class ScreenRecordingSettingsFragment extends Fragment {
         valueBubbleHide = view.findViewById(R.id.value_bubble_hide);
         valueBubbleOpacity = view.findViewById(R.id.value_bubble_opacity);
         valueShakeStop = view.findViewById(R.id.value_shake_stop);
+        valueBubbleLook = view.findViewById(R.id.value_bubble_look);
+        valueBubbleSize = view.findViewById(R.id.value_bubble_size);
+        valueBubbleShape = view.findViewById(R.id.value_bubble_shape);
+        valueBubbleColor = view.findViewById(R.id.value_bubble_color);
+        valueBubbleEdge = view.findViewById(R.id.value_bubble_edge);
+        valueShakeCount = view.findViewById(R.id.value_shake_count);
 
         ImageView backBtn = view.findViewById(R.id.back_button);
         if (backBtn != null) {
@@ -146,6 +158,22 @@ public class ScreenRecordingSettingsFragment extends Fragment {
         root.findViewById(R.id.row_bubble_hide).setOnClickListener(v -> showBubbleHidePicker());
         root.findViewById(R.id.row_bubble_opacity).setOnClickListener(v -> showBubbleOpacityPicker());
         root.findViewById(R.id.row_shake_stop).setOnClickListener(v -> showShakeToStopPicker());
+        root.findViewById(R.id.row_shake_count).setOnClickListener(v -> showShakeCountPicker());
+        root.findViewById(R.id.row_bubble_look).setOnClickListener(v -> showBubbleChoicePicker("screen_bubble_look",
+                R.string.fadrec_bubble_look_title, R.string.fadrec_bubble_look_helper, BUBBLE_LOOK_OPTIONS,
+                prefs.getFadRecBubbleLook(), prefs::setFadRecBubbleLook));
+        root.findViewById(R.id.row_bubble_size).setOnClickListener(v -> showBubbleChoicePicker("screen_bubble_size",
+                R.string.fadrec_bubble_size_title, R.string.fadrec_bubble_size_helper, BUBBLE_SIZE_OPTIONS,
+                prefs.getFadRecBubbleSize(), prefs::setFadRecBubbleSize));
+        root.findViewById(R.id.row_bubble_shape).setOnClickListener(v -> showBubbleChoicePicker("screen_bubble_shape",
+                R.string.fadrec_bubble_shape_title, R.string.fadrec_bubble_shape_helper, BUBBLE_SHAPE_OPTIONS,
+                prefs.getFadRecBubbleShape(), prefs::setFadRecBubbleShape));
+        root.findViewById(R.id.row_bubble_color).setOnClickListener(v -> showBubbleChoicePicker("screen_bubble_color",
+                R.string.fadrec_bubble_color_title, R.string.fadrec_bubble_color_helper, BUBBLE_COLOR_OPTIONS,
+                prefs.getFadRecBubbleColor(), prefs::setFadRecBubbleColor));
+        root.findViewById(R.id.row_bubble_edge).setOnClickListener(v -> showBubbleChoicePicker("screen_bubble_edge",
+                R.string.fadrec_bubble_edge_title, R.string.fadrec_bubble_edge_helper, BUBBLE_EDGE_OPTIONS,
+                prefs.getFadRecBubbleEdge(), prefs::setFadRecBubbleEdge));
     }
 
     private void refreshValues() {
@@ -256,9 +284,25 @@ public class ScreenRecordingSettingsFragment extends Fragment {
         if (root != null) {
             setRowEnabled(root.findViewById(R.id.row_bubble_hide), bubble);
             setRowEnabled(root.findViewById(R.id.row_bubble_opacity), bubble);
+            for (int id : new int[]{R.id.row_bubble_look, R.id.row_bubble_size, R.id.row_bubble_shape,
+                    R.id.row_bubble_color, R.id.row_bubble_edge}) {
+                setRowEnabled(root.findViewById(id), bubble);
+            }
+            setRowEnabled(root.findViewById(R.id.row_shake_count),
+                    !Constants.SHAKE_OFF.equals(prefs.getFadRecShakeToStop()));
         }
         if (valueShakeStop != null) {
             valueShakeStop.setText(shakeLabel(prefs.getFadRecShakeToStop()));
+        }
+        setChoiceLabel(valueBubbleLook, BUBBLE_LOOK_OPTIONS, prefs.getFadRecBubbleLook());
+        setChoiceLabel(valueBubbleSize, BUBBLE_SIZE_OPTIONS, prefs.getFadRecBubbleSize());
+        setChoiceLabel(valueBubbleShape, BUBBLE_SHAPE_OPTIONS, prefs.getFadRecBubbleShape());
+        setChoiceLabel(valueBubbleColor, BUBBLE_COLOR_OPTIONS, prefs.getFadRecBubbleColor());
+        setChoiceLabel(valueBubbleEdge, BUBBLE_EDGE_OPTIONS, prefs.getFadRecBubbleEdge());
+        if (valueShakeCount != null) {
+            int n = prefs.getFadRecShakeCount();
+            valueShakeCount.setText(n == 1 ? R.string.fadrec_shake_count_1
+                    : n == 3 ? R.string.fadrec_shake_count_3 : R.string.fadrec_shake_count_2);
         }
     }
 
@@ -271,7 +315,91 @@ public class ScreenRecordingSettingsFragment extends Fragment {
         if (Constants.SHAKE_OFF.equals(v)) return R.string.fadrec_shake_off;
         if (Constants.SHAKE_LOW.equals(v)) return R.string.fadrec_shake_low;
         if (Constants.SHAKE_HIGH.equals(v)) return R.string.fadrec_shake_high;
+        if (Constants.SHAKE_VERY_HIGH.equals(v)) return R.string.fadrec_shake_very_high;
+        if (Constants.SHAKE_MAX.equals(v)) return R.string.fadrec_shake_max;
         return R.string.fadrec_shake_medium;
+    }
+
+    // Bubble appearance choices: {key, label, description (0 = none)}
+    private static final Object[][] BUBBLE_LOOK_OPTIONS = {
+            {Constants.BUBBLE_LOOK_FILLED, R.string.fadrec_bubble_look_filled, R.string.fadrec_bubble_look_filled_desc},
+            {Constants.BUBBLE_LOOK_RING, R.string.fadrec_bubble_look_ring, R.string.fadrec_bubble_look_ring_desc},
+    };
+    private static final Object[][] BUBBLE_SIZE_OPTIONS = {
+            {Constants.BUBBLE_SIZE_SMALL, R.string.fadrec_bubble_size_small, 0},
+            {Constants.BUBBLE_SIZE_MEDIUM, R.string.fadrec_bubble_size_medium, 0},
+            {Constants.BUBBLE_SIZE_LARGE, R.string.fadrec_bubble_size_large, 0},
+            {Constants.BUBBLE_SIZE_XLARGE, R.string.fadrec_bubble_size_xlarge, 0},
+    };
+    private static final Object[][] BUBBLE_SHAPE_OPTIONS = {
+            {Constants.BUBBLE_SHAPE_CIRCLE, R.string.fadrec_bubble_shape_circle, 0},
+            {Constants.BUBBLE_SHAPE_ROUNDED, R.string.fadrec_bubble_shape_rounded, 0},
+            {Constants.BUBBLE_SHAPE_SQUARE, R.string.fadrec_bubble_shape_square, 0},
+    };
+    private static final Object[][] BUBBLE_COLOR_OPTIONS = {
+            {"dark", R.string.fadrec_bubble_color_dark, 0},
+            {"white", R.string.fadrec_bubble_color_white, 0},
+            {"red", R.string.fadrec_bubble_color_red, 0},
+            {"blue", R.string.fadrec_bubble_color_blue, 0},
+            {"green", R.string.fadrec_bubble_color_green, 0},
+            {"purple", R.string.fadrec_bubble_color_purple, 0},
+            {"orange", R.string.fadrec_bubble_color_orange, 0},
+    };
+    private static final Object[][] BUBBLE_EDGE_OPTIONS = {
+            {Constants.BUBBLE_EDGE_GAP, R.string.fadrec_bubble_edge_gap, R.string.fadrec_bubble_edge_gap_desc},
+            {Constants.BUBBLE_EDGE_FLUSH, R.string.fadrec_bubble_edge_flush, R.string.fadrec_bubble_edge_flush_desc},
+            {Constants.BUBBLE_EDGE_TUCKED, R.string.fadrec_bubble_edge_tucked, R.string.fadrec_bubble_edge_tucked_desc},
+            {Constants.BUBBLE_EDGE_HALF, R.string.fadrec_bubble_edge_half, R.string.fadrec_bubble_edge_half_desc},
+            {Constants.BUBBLE_EDGE_MOSTLY, R.string.fadrec_bubble_edge_mostly, R.string.fadrec_bubble_edge_mostly_desc},
+    };
+
+    private void setChoiceLabel(@Nullable TextView value, Object[][] options, String current) {
+        if (value == null) return;
+        for (Object[] o : options) {
+            if (o[0].equals(current)) {
+                value.setText((Integer) o[1]);
+                return;
+            }
+        }
+    }
+
+    private void showBubbleChoicePicker(String tag, int titleRes, int helperRes, Object[][] options,
+                                        String current, java.util.function.Consumer<String> save) {
+        if (!prefs.isFadRecBubbleStyle()) {
+            com.fadcam.Utils.showQuickToast(requireContext(), R.string.fadrec_bubble_only_toast);
+            return;
+        }
+        ArrayList<OptionItem> items = new ArrayList<>();
+        for (Object[] o : options) {
+            int desc = (Integer) o[2];
+            if (options == BUBBLE_COLOR_OPTIONS) {
+                items.add(new OptionItem((String) o[0], getString((Integer) o[1]), null,
+                        FadRecBubbleService.colorFor((String) o[0])));
+                continue;
+            }
+            items.add(desc != 0
+                    ? new OptionItem((String) o[0], getString((Integer) o[1]), getString(desc))
+                    : new OptionItem((String) o[0], getString((Integer) o[1])));
+        }
+        showSimplePicker(tag, titleRes, items, current, getString(helperRes), sel -> {
+            save.accept(sel);
+            refreshRunningBubble();
+        });
+    }
+
+    private void showShakeCountPicker() {
+        ArrayList<OptionItem> items = new ArrayList<>();
+        items.add(new OptionItem("1", getString(R.string.fadrec_shake_count_1), getString(R.string.fadrec_shake_count_1_desc)));
+        items.add(new OptionItem("2", getString(R.string.fadrec_shake_count_2), getString(R.string.fadrec_shake_count_2_desc)));
+        items.add(new OptionItem("3", getString(R.string.fadrec_shake_count_3), getString(R.string.fadrec_shake_count_3_desc)));
+        showSimplePicker("screen_shake_count", R.string.fadrec_shake_count_title, items,
+                String.valueOf(prefs.getFadRecShakeCount()), getString(R.string.fadrec_shake_count_helper),
+                sel -> {
+                    try {
+                        prefs.setFadRecShakeCount(Integer.parseInt(sel));
+                    } catch (NumberFormatException ignored) {
+                    }
+                });
     }
 
     /** Shows a picker; onPick gets the chosen id when it differs from the current one. */
@@ -452,7 +580,7 @@ public class ScreenRecordingSettingsFragment extends Fragment {
             return;
         }
         ArrayList<OptionItem> items = new ArrayList<>();
-        for (int pct : new int[]{100, 80, 60, 40}) {
+        for (int pct : new int[]{100, 80, 60, 40, 30, 20, 10}) {
             items.add(new OptionItem(String.valueOf(pct), getString(R.string.fadrec_bubble_opacity_value, pct)));
         }
         showSimplePicker("screen_bubble_opacity", R.string.fadrec_bubble_opacity_title, items,
@@ -477,6 +605,10 @@ public class ScreenRecordingSettingsFragment extends Fragment {
                 getString(R.string.fadrec_shake_medium_desc)));
         items.add(new OptionItem(Constants.SHAKE_HIGH, getString(R.string.fadrec_shake_high),
                 getString(R.string.fadrec_shake_high_desc)));
+        items.add(new OptionItem(Constants.SHAKE_VERY_HIGH, getString(R.string.fadrec_shake_very_high),
+                getString(R.string.fadrec_shake_very_high_desc)));
+        items.add(new OptionItem(Constants.SHAKE_MAX, getString(R.string.fadrec_shake_max),
+                getString(R.string.fadrec_shake_max_desc)));
         showSimplePicker("screen_shake_stop", R.string.fadrec_shake_title, items,
                 prefs.getFadRecShakeToStop(), getString(R.string.fadrec_shake_helper),
                 prefs::setFadRecShakeToStop);
