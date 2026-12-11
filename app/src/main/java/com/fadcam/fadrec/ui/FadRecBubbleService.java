@@ -67,7 +67,10 @@ public class FadRecBubbleService extends Service {
     /** Sent by Settings when a bubble setting changed, so a running bubble picks it up. */
     public static final String ACTION_REFRESH_SETTINGS = "com.fadcam.fadrec.bubble.REFRESH";
 
-    private static final int BUBBLE_DP = 46;
+    /** Color choices for FadRec Settings > Bubble color, in picker order. */
+    public static final String[] COLOR_KEYS = {"dark", "white", "red", "blue", "green", "purple", "orange"};
+    private static final int[] COLOR_VALUES = {0xFF1C1C1E, 0xFFF5F5F5, 0xFFD32F2F, 0xFF1E88E5,
+            0xFF43A047, 0xFF8E24AA, 0xFFFB8C00};
     private static final long FADE_DELAY_MS = 2500;
     private static final long PANEL_AUTO_COLLAPSE_MS = 5000;
 
@@ -90,6 +93,10 @@ public class FadRecBubbleService extends Service {
     private boolean showDuringThisRecording;
     /** Record tapped with hiding on: hide now so the first frames don't show the bubble. */
     private boolean hiddenForPendingStart;
+    /** Bubble hidden for a moment so it isn't in a screenshot taken from its panel. */
+    private boolean hiddenForScreenshot;
+    /** Time for the hidden bubble to leave the screen before the screenshot is taken. */
+    private static final long SCREENSHOT_HIDE_DELAY_MS = 350;
     private long lastOutsideCollapseMs;
     private boolean destroyed;
     private Typeface iconFont;
@@ -169,6 +176,8 @@ public class FadRecBubbleService extends Service {
                     turnOff();
                     break;
                 case ACTION_REFRESH_SETTINGS:
+                    collapsePanel();
+                    applyBubbleSettings();
                     applyVisibility();
                     scheduleFade();
                     break;
@@ -185,12 +194,12 @@ public class FadRecBubbleService extends Service {
     // ── Bubble ──
 
     private void createBubble() {
-        int size = dp(BUBBLE_DP);
+        int size = bubbleSize();
         bubbleView = new FrameLayout(this);
         bubbleIcon = new TextView(this);
         bubbleIcon.setTypeface(iconFont);
         bubbleIcon.setGravity(Gravity.CENTER);
-        bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.48f);
         bubbleView.addView(bubbleIcon, new FrameLayout.LayoutParams(size, size));
         bubbleView.setElevation(dp(6));
 
@@ -200,7 +209,7 @@ public class FadRecBubbleService extends Service {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         bubbleParams.gravity = Gravity.TOP | Gravity.START;
-        bubbleParams.x = screenWidth() - size - dp(4);
+        bubbleParams.x = screenWidth() - size - edgeInset(size);
         bubbleParams.y = screenHeight() / 3;
 
         bubbleView.setOnTouchListener(new BubbleTouchListener());
@@ -211,36 +220,119 @@ public class FadRecBubbleService extends Service {
 
     private void updateBubbleLook() {
         if (bubbleView == null) return;
+        int size = bubbleSize();
         GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
+        String shape = prefs.getFadRecBubbleShape();
+        if (Constants.BUBBLE_SHAPE_CIRCLE.equals(shape)) {
+            bg.setShape(GradientDrawable.OVAL);
+        } else {
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(Constants.BUBBLE_SHAPE_ROUNDED.equals(shape) ? size * 0.3f : dp(3));
+        }
+        boolean ringLook = Constants.BUBBLE_LOOK_RING.equals(prefs.getFadRecBubbleLook());
+        int base = idleColor();
+        boolean lightBase = isLight(base);
         String glyph;
         int glyphColor;
+        int fill;
         int ring;
         switch (recordingState) {
             case IN_PROGRESS:
-                bg.setColor(0xF0D32F2F);
-                ring = 0x66FFFFFF;
+                fill = 0xF0D32F2F;
+                ring = ringLook ? 0xFFD32F2F : 0x66FFFFFF;
                 glyph = "stop";
-                glyphColor = 0xFFFFFFFF;
+                glyphColor = ringLook ? 0xFFD32F2F : 0xFFFFFFFF;
                 break;
             case PAUSED:
-                bg.setColor(0xF0F9A825);
-                ring = 0x66FFFFFF;
+                fill = 0xF0F9A825;
+                ring = ringLook ? 0xFFF9A825 : 0x66FFFFFF;
                 glyph = "pause";
-                glyphColor = 0xFF1A1A1A;
+                glyphColor = ringLook ? 0xFFF9A825 : 0xFF1A1A1A;
                 break;
             default:
-                bg.setColor(0xF01C1C1E);
-                ring = 0x55FFFFFF;
-                glyph = "fiber_manual_record";
-                glyphColor = 0xFFFF5252;
+                fill = (base & 0x00FFFFFF) | 0xF0000000;
+                if (ringLook) {
+                    // Outline only: clear middle, no record dot, solid edge in the chosen color
+                    // (dark has no visible edge on dark screens, so it uses white)
+                    ring = Constants.BUBBLE_COLOR_DARK.equals(prefs.getFadRecBubbleColor()) ? 0xFFFFFFFF : base;
+                    glyph = "";
+                    glyphColor = 0;
+                } else {
+                    ring = lightBase ? 0x33000000 : 0x55FFFFFF;
+                    glyph = "fiber_manual_record";
+                    glyphColor = base == COLOR_VALUES[0] || lightBase ? 0xFFFF5252 : 0xFFFFFFFF;
+                    if (base == COLOR_VALUES[2]) glyphColor = 0xFFFFFFFF;
+                }
                 break;
         }
-        bg.setStroke(dp(1.5f), ring);
+        if (ringLook) {
+            // A faint tint keeps the middle touchable-looking without hiding what is behind it
+            bg.setColor(0x14000000);
+            bg.setStroke(Math.max(dp(2.5f), Math.round(size * 0.07f)), ring);
+            bubbleView.setElevation(0);
+        } else {
+            bg.setColor(fill);
+            bg.setStroke(dp(1.5f), ring);
+            bubbleView.setElevation(dp(6));
+        }
         bubbleView.setBackground(bg);
         bubbleIcon.setText(glyph);
         bubbleIcon.setTextColor(glyphColor);
         bubbleView.setContentDescription(getString(R.string.fadrec_bubble_cd));
+    }
+
+    /** Bubble width and height in px, from FadRec Settings > Bubble size. */
+    private int bubbleSize() {
+        switch (prefs.getFadRecBubbleSize()) {
+            case Constants.BUBBLE_SIZE_SMALL: return dp(36);
+            case Constants.BUBBLE_SIZE_LARGE: return dp(56);
+            case Constants.BUBBLE_SIZE_XLARGE: return dp(66);
+            default: return dp(46);
+        }
+    }
+
+    /** Gap between the bubble and the screen side; negative tucks part of it past the edge. */
+    private int edgeInset(int size) {
+        switch (prefs.getFadRecBubbleEdge()) {
+            case Constants.BUBBLE_EDGE_GAP: return dp(4);
+            case Constants.BUBBLE_EDGE_FLUSH: return 0;
+            case Constants.BUBBLE_EDGE_TUCKED: return -Math.round(size * 0.3f);
+            case Constants.BUBBLE_EDGE_HALF: return -size / 2;
+            // Mostly hidden: about a quarter stays on screen, never less than 12 dp to grab
+            default: return -Math.min(Math.round(size * 0.72f), size - dp(12));
+        }
+    }
+
+    private int idleColor() {
+        return colorFor(prefs.getFadRecBubbleColor());
+    }
+
+    /** ARGB of a {@link #COLOR_KEYS} entry (dark for unknown keys); used for picker swatches too. */
+    public static int colorFor(String key) {
+        for (int i = 0; i < COLOR_KEYS.length; i++) {
+            if (COLOR_KEYS[i].equals(key)) return COLOR_VALUES[i];
+        }
+        return COLOR_VALUES[0];
+    }
+
+    private static boolean isLight(int color) {
+        int r = (color >> 16) & 0xFF, g = (color >> 8) & 0xFF, b = color & 0xFF;
+        return (r * 299 + g * 587 + b * 114) / 1000 > 180;
+    }
+
+    /** Applies size, shape, color and edge changes from settings to the visible bubble. */
+    private void applyBubbleSettings() {
+        if (bubbleView == null || bubbleParams == null) return;
+        int size = bubbleSize();
+        if (bubbleParams.width != size) {
+            bubbleParams.width = size;
+            bubbleParams.height = size;
+            bubbleIcon.setLayoutParams(new FrameLayout.LayoutParams(size, size));
+            bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.48f);
+            safeUpdate(bubbleView, bubbleParams);
+        }
+        updateBubbleLook();
+        snapToEdge();
     }
 
     private void scheduleFade() {
@@ -331,10 +423,11 @@ public class FadRecBubbleService extends Service {
 
     private void snapToEdge() {
         if (bubbleView == null) return;
-        int size = dp(BUBBLE_DP);
+        int size = bubbleSize();
         int width = screenWidth();
         int center = bubbleParams.x + size / 2;
-        int target = center < width / 2 ? dp(4) : width - size - dp(4);
+        int inset = edgeInset(size);
+        int target = center < width / 2 ? inset : width - size - inset;
         int maxY = screenHeight() - size - dp(24);
         bubbleParams.y = Math.max(dp(24), Math.min(maxY, bubbleParams.y));
         if (snapAnimator != null) snapAnimator.cancel();
@@ -378,6 +471,8 @@ public class FadRecBubbleService extends Service {
                 addPanelButton("pause", 0xFFFFD54F, R.string.fadrec_bubble_pause, this::pauseRecording);
             }
         }
+        addPanelButton("screenshot", 0xFF80D8FF, R.string.fadrec_bubble_screenshot, () -> takeScreenshot(false));
+        addPanelButton("swipe_vertical", 0xFF80D8FF, R.string.fadrec_bubble_scroll_screenshot, () -> takeScreenshot(true));
         addPanelButton("open_in_new", 0xFFE0E0E0, R.string.fadrec_bubble_open_app, this::openApp);
         addPanelButton("close", 0xFFBDBDBD, R.string.fadrec_bubble_turn_off, this::turnOff);
 
@@ -402,7 +497,7 @@ public class FadRecBubbleService extends Service {
         panelView.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         int panelW = panelView.getMeasuredWidth();
         int panelH = panelView.getMeasuredHeight();
-        int size = dp(BUBBLE_DP);
+        int size = bubbleSize();
         boolean bubbleOnLeft = bubbleParams.x + size / 2 < screenWidth() / 2;
         panelParams.x = bubbleOnLeft
                 ? bubbleParams.x + size + dp(8)
@@ -421,6 +516,35 @@ public class FadRecBubbleService extends Service {
         }
         handler.removeCallbacks(collapseRunnable);
         handler.postDelayed(collapseRunnable, PANEL_AUTO_COLLAPSE_MS);
+    }
+
+    /**
+     * Screenshot from the panel. The bubble and panel hide first so they aren't in the shot.
+     * Plain: JaCam's screenshot accessibility service saves it to JaCam like the shortcut does.
+     * Scrolling: Android's own screenshot, whose preview offers Capture more on scrollable screens.
+     */
+    private void takeScreenshot(boolean scrolling) {
+        if (!com.fadcam.service.FadRecScreenshotAccessibilityService.isServiceEnabled(this)) {
+            // Same flow as the Screenshot shortcut: explains and opens Accessibility settings
+            try {
+                startActivity(new Intent(this, com.fadcam.ScreenShotCaptureActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception e) {
+                FLog.w(TAG, "Could not open screenshot setup: " + e.getMessage());
+            }
+            return;
+        }
+        hiddenForScreenshot = true;
+        applyVisibility();
+        handler.postDelayed(() -> {
+            Intent trigger = new Intent(Constants.ACTION_TRIGGER_FADREC_SCREENSHOT).setPackage(getPackageName());
+            if (scrolling) trigger.putExtra(Constants.EXTRA_FADREC_SYSTEM_SCREENSHOT, true);
+            sendBroadcast(trigger);
+        }, SCREENSHOT_HIDE_DELAY_MS);
+        handler.postDelayed(() -> {
+            hiddenForScreenshot = false;
+            if (!destroyed) applyVisibility();
+        }, SCREENSHOT_HIDE_DELAY_MS + (scrolling ? 2500 : 1200));
     }
 
     private void addPanelButton(String glyph, int color, int labelRes, Runnable action) {
@@ -504,7 +628,7 @@ public class FadRecBubbleService extends Service {
 
     private boolean isOverCloseTarget() {
         if (closeTargetView == null || closeTargetParams == null) return false;
-        int size = dp(BUBBLE_DP);
+        int size = bubbleSize();
         int bx = bubbleParams.x + size / 2;
         int by = bubbleParams.y + size / 2;
         int t = dp(56);
@@ -634,7 +758,7 @@ public class FadRecBubbleService extends Service {
     }
 
     private boolean shouldHideBubble() {
-        if (hiddenForPendingStart) return true;
+        if (hiddenForPendingStart || hiddenForScreenshot) return true;
         return recordingState != ScreenRecordingState.NONE
                 && prefs.isFadRecBubbleHiddenWhileRecording()
                 && !showDuringThisRecording;

@@ -946,7 +946,7 @@ public class ScreenRecordingService extends Service {
                     }
                 });
             }
-            shakeDetector.start(sensitivity);
+            shakeDetector.start(sensitivity, sharedPreferencesManager.getFadRecShakeCount());
         } catch (RuntimeException e) {
             FLog.w(TAG, "Shake to stop unavailable: " + e.getMessage());
         }

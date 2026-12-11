@@ -16,8 +16,8 @@ import com.fadcam.FLog;
 
 /**
  * Listens to the accelerometer during a FadRec recording and calls back once the phone is
- * shaken firmly. A shake is two strong jolts inside {@link #SHAKE_WINDOW_MS}, so a single
- * bump, a step or setting the phone down does not end the recording.
+ * shaken. A shake is the chosen number of jolts (1-3, default 2) inside the shake window, so
+ * with 2 or more a single bump, a step or setting the phone down does not end the recording.
  * <p>
  * Sensitivity comes from FadRec Settings > Shake to stop: a lower g-force threshold means a
  * gentler shake is enough. Shakes in the first {@link #ARM_DELAY_MS} after starting are
@@ -29,12 +29,12 @@ public class ShakeToStopDetector implements SensorEventListener {
 
     /** Time after start() during which shakes are ignored. */
     static final long ARM_DELAY_MS = 2000;
-    /** Both jolts must land inside this window. */
+    /** All jolts must land inside this window (two jolts). */
     static final long SHAKE_WINDOW_MS = 900;
+    /** Window for three jolts. */
+    static final long SHAKE_WINDOW_3_MS = 1400;
     /** Jolts closer together than this are one jolt (the same swing). */
     static final long MIN_GAP_MS = 120;
-    /** Jolts needed for a shake. */
-    static final int JOLTS_NEEDED = 2;
 
     public interface Listener {
         void onShake();
@@ -46,7 +46,9 @@ public class ShakeToStopDetector implements SensorEventListener {
     private final Listener listener;
     private final Handler handler;
 
-    private float thresholdG = 2.7f;
+    private float thresholdG = 2.5f;
+    private int joltsNeeded = 2;
+    private long windowMs = SHAKE_WINDOW_MS;
     private boolean running;
     private long armedAtMs;
     private long firstJoltMs;
@@ -65,28 +67,37 @@ public class ShakeToStopDetector implements SensorEventListener {
 
     /** g-force threshold for a sensitivity setting, or 0 when shake-to-stop is off. */
     public static float thresholdFor(String sensitivity) {
-        if (Constants.SHAKE_HIGH.equals(sensitivity)) return 2.1f;
-        if (Constants.SHAKE_MEDIUM.equals(sensitivity)) return 2.7f;
-        if (Constants.SHAKE_LOW.equals(sensitivity)) return 3.4f;
+        if (Constants.SHAKE_MAX.equals(sensitivity)) return 1.45f;
+        if (Constants.SHAKE_VERY_HIGH.equals(sensitivity)) return 1.7f;
+        if (Constants.SHAKE_HIGH.equals(sensitivity)) return 2.0f;
+        if (Constants.SHAKE_MEDIUM.equals(sensitivity)) return 2.5f;
+        if (Constants.SHAKE_LOW.equals(sensitivity)) return 3.2f;
         return 0f;
     }
 
     /** Starts listening. Does nothing when the setting is off or the phone has no accelerometer. */
-    public synchronized void start(String sensitivity) {
+    public synchronized void start(String sensitivity, int shakesNeeded) {
         float threshold = thresholdFor(sensitivity);
         if (threshold <= 0f || accelerometer == null || sensorManager == null) {
             stop();
             return;
         }
         thresholdG = threshold;
+        setShakesNeeded(shakesNeeded);
         reset();
         fired = false;
         armedAtMs = SystemClock.elapsedRealtime() + ARM_DELAY_MS;
         if (!running) {
             running = sensorManager.registerListener(this, accelerometer,
                     SensorManager.SENSOR_DELAY_GAME, handler);
-            FLog.d(TAG, "Shake to stop listening (threshold " + thresholdG + "g): " + running);
+            FLog.d(TAG, "Shake to stop listening (threshold " + thresholdG + "g, "
+                    + joltsNeeded + " shakes): " + running);
         }
+    }
+
+    private void setShakesNeeded(int shakesNeeded) {
+        joltsNeeded = Math.max(1, Math.min(3, shakesNeeded));
+        windowMs = joltsNeeded >= 3 ? SHAKE_WINDOW_3_MS : SHAKE_WINDOW_MS;
     }
 
     public synchronized void stop() {
@@ -129,13 +140,13 @@ public class ShakeToStopDetector implements SensorEventListener {
         if (lastJoltMs != 0 && nowMs - lastJoltMs < MIN_GAP_MS) {
             return false; // same swing
         }
-        if (firstJoltMs == 0 || nowMs - firstJoltMs > SHAKE_WINDOW_MS) {
+        if (firstJoltMs == 0 || nowMs - firstJoltMs > windowMs) {
             firstJoltMs = nowMs;
             jolts = 0;
         }
         lastJoltMs = nowMs;
         jolts++;
-        if (jolts >= JOLTS_NEEDED) {
+        if (jolts >= joltsNeeded) {
             fired = true;
             reset();
             FLog.i(TAG, "Shake detected (" + String.format(java.util.Locale.US, "%.1f", gForce) + "g)");
@@ -151,7 +162,12 @@ public class ShakeToStopDetector implements SensorEventListener {
 
     /** Test hook: marks the detector as running and armed without a real sensor. */
     synchronized void startForTest(float threshold, long nowMs) {
+        startForTest(threshold, 2, nowMs);
+    }
+
+    synchronized void startForTest(float threshold, int shakesNeeded, long nowMs) {
         thresholdG = threshold;
+        setShakesNeeded(shakesNeeded);
         running = true;
         fired = false;
         reset();

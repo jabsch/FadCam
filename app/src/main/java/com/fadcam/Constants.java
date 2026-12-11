@@ -400,14 +400,43 @@ public abstract class Constants {
     public static final String FADREC_OVERLAY_STYLE_BUBBLE = "bubble";
     /** Hide the compact bubble while a recording is running or paused. */
     public static final String PREF_FADREC_BUBBLE_HIDE_WHILE_RECORDING = "fadrec_bubble_hide_while_recording";
-    /** Bubble opacity when idle, in percent (30-100). */
+    /** Bubble opacity when idle, in percent (10-100). */
     public static final String PREF_FADREC_BUBBLE_IDLE_OPACITY = "fadrec_bubble_idle_opacity";
-    /** Shake-to-stop sensitivity: "off", "low", "medium", "high". */
+    /** Bubble size: "small", "medium", "large", "xlarge". */
+    public static final String PREF_FADREC_BUBBLE_SIZE = "fadrec_bubble_size";
+    public static final String BUBBLE_SIZE_SMALL = "small";
+    public static final String BUBBLE_SIZE_MEDIUM = "medium";
+    public static final String BUBBLE_SIZE_LARGE = "large";
+    public static final String BUBBLE_SIZE_XLARGE = "xlarge";
+    /** Bubble shape: "circle", "rounded", "square". */
+    public static final String PREF_FADREC_BUBBLE_SHAPE = "fadrec_bubble_shape";
+    public static final String BUBBLE_SHAPE_CIRCLE = "circle";
+    public static final String BUBBLE_SHAPE_ROUNDED = "rounded";
+    public static final String BUBBLE_SHAPE_SQUARE = "square";
+    /** Bubble look: "filled" (solid disc with a record dot) or "ring" (clear middle, outline only). */
+    public static final String PREF_FADREC_BUBBLE_LOOK = "fadrec_bubble_look";
+    public static final String BUBBLE_LOOK_FILLED = "filled";
+    public static final String BUBBLE_LOOK_RING = "ring";
+    /** Bubble color when not recording: "dark", "white", "red", "blue", "green", "purple", "orange". */
+    public static final String PREF_FADREC_BUBBLE_COLOR = "fadrec_bubble_color";
+    public static final String BUBBLE_COLOR_DARK = "dark";
+    /** How far the bubble sits into the screen edge: "gap", "flush", "tucked", "half", "mostly". */
+    public static final String PREF_FADREC_BUBBLE_EDGE = "fadrec_bubble_edge";
+    public static final String BUBBLE_EDGE_GAP = "gap";
+    public static final String BUBBLE_EDGE_FLUSH = "flush";
+    public static final String BUBBLE_EDGE_TUCKED = "tucked";
+    public static final String BUBBLE_EDGE_HALF = "half";
+    public static final String BUBBLE_EDGE_MOSTLY = "mostly";
+    /** Shake-to-stop sensitivity: "off", "low", "medium", "high", "very_high", "max". */
     public static final String PREF_FADREC_SHAKE_TO_STOP = "fadrec_shake_to_stop";
     public static final String SHAKE_OFF = "off";
     public static final String SHAKE_LOW = "low";
     public static final String SHAKE_MEDIUM = "medium";
     public static final String SHAKE_HIGH = "high";
+    public static final String SHAKE_VERY_HIGH = "very_high";
+    public static final String SHAKE_MAX = "max";
+    /** Shakes needed to stop a recording (1-3). */
+    public static final String PREF_FADREC_SHAKE_COUNT = "fadrec_shake_count";
     /** What the system capture prompt offers: "ask" (one app or entire screen) or "full" (entire screen only). */
     public static final String PREF_FADREC_CAPTURE_TARGET = "fadrec_capture_target";
     public static final String CAPTURE_TARGET_ASK = "ask";
@@ -785,5 +814,7 @@ public abstract class Constants {
     // Accessibility screenshot trigger action (FadRec shortcut).
     public static final String ACTION_TRIGGER_FADREC_SCREENSHOT =
         "com.fadcam.ACTION_TRIGGER_FADREC_SCREENSHOT";
+    /** Extra on ACTION_TRIGGER_FADREC_SCREENSHOT: use Android's own screenshot (its preview offers Capture more for a scrolling screenshot). */
+    public static final String EXTRA_FADREC_SYSTEM_SCREENSHOT = "com.fadcam.extra.SYSTEM_SCREENSHOT";
     // ── End Dual Camera Constants ──────────────────────────────────────────
 }

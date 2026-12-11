@@ -50,6 +50,14 @@ public class FadRecScreenshotAccessibilityService extends AccessibilityService {
             FLog.d(TAG, "Trigger broadcast received in accessibility service.");
             // This trigger is handled now; the pending flag is only for a service that wasn't running
             consumePendingCapture();
+            if (intent.getBooleanExtra(Constants.EXTRA_FADREC_SYSTEM_SCREENSHOT, false)) {
+                // Android's own screenshot: on Pixel its preview has Capture more, which scrolls
+                // the app for a long (scrolling) screenshot. No public API does that for other apps.
+                boolean triggered = performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT);
+                FLog.d(TAG, "System screenshot (for scrolling capture) triggered=" + triggered);
+                if (!triggered) showToast(R.string.screenshot_capture_failed);
+                return;
+            }
             captureNow();
         }
     };
