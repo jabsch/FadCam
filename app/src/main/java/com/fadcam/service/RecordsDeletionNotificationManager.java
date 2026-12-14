@@ -50,6 +50,12 @@ public class RecordsDeletionNotificationManager {
     }
 
     public void showCompletion(@NonNull RecordsDeletionSessionSnapshot snapshot) {
+        // No "Deletion complete" / "Saved" notification when everything worked or the user
+        // cancelled: the Records screen already shows the result. Only failures notify.
+        if (snapshot.state == RecordsDeletionSessionSnapshot.State.COMPLETED_SUCCESS
+                || snapshot.state == RecordsDeletionSessionSnapshot.State.CANCELLED) {
+            return;
+        }
         String title;
         if (snapshot.state == RecordsDeletionSessionSnapshot.State.COMPLETED_SUCCESS) {
             title = getCompletionSuccessTitle(snapshot);
@@ -98,7 +104,7 @@ public class RecordsDeletionNotificationManager {
                 .setContentText(buildActiveSummaryText(snapshot))
                 .setContentIntent(pendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED);
     }
 
     @NonNull
