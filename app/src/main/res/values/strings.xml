@@ -3634,7 +3634,8 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="fadrec_bubble_turn_off">Close bubble</string>
     <string name="fadrec_bubble_show">Show bubble</string>
     <string name="fadrec_bubble_channel">FadRec bubble</string>
-    <string name="fadrec_bubble_notification_title">FadRec bubble is on</string>
+    <string name="fadrec_bubble_notification_title">Bubble on</string>
+    <string name="fadrec_bubble_channel_desc">Silent, minimized notice Android requires while the floating bubble runs. You can turn this category off; the bubble keeps working.</string>
     <string name="fadrec_bubble_notification_text">Tap the bubble to record. Drag it to the X to close it.</string>
     <string name="fadrec_bubble_notification_hidden">Bubble hidden while recording. Shake or use the status bar chip to stop.</string>
     <string name="shortcut_fadrec_bubble">Floating bubble</string>

@@ -59,7 +59,10 @@ import com.fadcam.utils.ServiceUtils;
 public class FadRecBubbleService extends Service {
 
     private static final String TAG = "FadRecBubble";
-    private static final String CHANNEL_ID = "fadrec_bubble";
+    // Channel importance can't be lowered after creation, so the quiet (MIN) channel has a new id
+    // and the old LOW channel is deleted.
+    private static final String CHANNEL_ID = "fadrec_bubble_quiet";
+    private static final String OLD_CHANNEL_ID = "fadrec_bubble";
     private static final int NOTIFICATION_ID = 3004;
 
     public static final String ACTION_SHOW_BUBBLE = "com.fadcam.fadrec.bubble.SHOW";
@@ -789,10 +792,21 @@ public class FadRecBubbleService extends Service {
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                    getString(R.string.fadrec_bubble_channel), NotificationManager.IMPORTANCE_LOW);
+                    getString(R.string.fadrec_bubble_channel), NotificationManager.IMPORTANCE_MIN);
+            channel.setDescription(getString(R.string.fadrec_bubble_channel_desc));
             channel.setShowBadge(false);
+            channel.setSound(null, null);
+            channel.enableVibration(false);
+            channel.enableLights(false);
+            channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
             NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm != null) nm.createNotificationChannel(channel);
+            if (nm != null) {
+                nm.createNotificationChannel(channel);
+                try {
+                    nm.deleteNotificationChannel(OLD_CHANNEL_ID);
+                } catch (RuntimeException ignored) {
+                }
+            }
         }
     }
 
@@ -812,9 +826,13 @@ public class FadRecBubbleService extends Service {
                 .setContentText(getString(hidden
                         ? R.string.fadrec_bubble_notification_hidden
                         : R.string.fadrec_bubble_notification_text))
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setOngoing(true)
                 .setSilent(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setContentIntent(openPi);
         if (hidden) {
             PendingIntent showPi = PendingIntent.getService(this, 2,

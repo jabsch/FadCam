@@ -99,6 +99,8 @@ public class FileOperationNotificationManager {
     }
     
     public void showCompleted(String message, boolean success) {
+        // Successful operations finish quietly; only a failure leaves a notification.
+        if (success) return;
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(success ? R.drawable.ic_check : R.drawable.ic_error)
                 .setContentTitle("File Operation " + (success ? "Complete" : "Failed"))
