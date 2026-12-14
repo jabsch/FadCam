@@ -6,7 +6,7 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 
-public class PINInputController implements TextView.OnEditorActionListener {
+public class PINInputController implements TextView.OnEditorActionListener, PINInputView.OnPINCompleteListener {
 
     public interface InputEventListener {
         public void onInputEntered(String input);
@@ -22,6 +22,27 @@ public class PINInputController implements TextView.OnEditorActionListener {
         this.inputView = new WeakReference<PINInputView>(inputView);
 
         inputView.setOnEditorActionListener(this);
+        inputView.setOnPINCompleteListener(this);
+    }
+
+    /** Auto-submit: the last digit was typed, so check the PIN without waiting for Enter. */
+    @Override
+    public void onPINComplete(String input) {
+        submit(input);
+    }
+
+    private void submit(String input) {
+        PINInputView inputView = this.inputView.get();
+
+        if (inputView == null)
+            return;
+
+        InputEventListener eventListener = this.eventListener.get();
+
+        if(eventListener != null)
+            eventListener.onInputEntered(input);
+
+        inputView.reset();
     }
 
     public PINInputController ensureKeyboardVisible() {
@@ -62,12 +83,9 @@ public class PINInputController implements TextView.OnEditorActionListener {
             return false;
 
         if(isSoftKeyboardFinishedAction(textView, i, keyEvent)) {
-            InputEventListener eventListener = this.eventListener.get();
-
-            if(eventListener != null)
-                eventListener.onInputEntered(inputView.getText().toString());
-
-            inputView.reset();
+            // Manual Enter still works; skip it when the full PIN is already auto-submitting
+            if (!inputView.isAutoSubmitPending())
+                submit(inputView.getText());
 
             return true;
         }

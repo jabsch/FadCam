@@ -34,6 +34,17 @@ public class PINInputView extends LinearLayout implements TextWatcher {
     private boolean passwordCharactersEnabled = true;
     private String passwordCharacter;
 
+    /** Called once the last digit is typed, so the PIN submits without an Enter tap. */
+    public interface OnPINCompleteListener {
+        void onPINComplete(String input);
+    }
+
+    // Short pause so the last dot is drawn before the PIN is checked and cleared
+    private static final long AUTO_SUBMIT_DELAY_MS = 120;
+
+    private OnPINCompleteListener completeListener;
+    private Runnable pendingAutoSubmit;
+
     private WeakHashMap<PINItemView, PINItemAnimator> animators = new WeakHashMap<PINItemView, PINItemAnimator>();
 
     public PINInputView(Context context, AttributeSet attrs) {
@@ -84,6 +95,7 @@ public class PINInputView extends LinearLayout implements TextWatcher {
     }
 
     public PINInputView reset() {
+        cancelPendingAutoSubmit();
         this.lastText = "";
         this.editText.setText("");
 
@@ -167,13 +179,55 @@ public class PINInputView extends LinearLayout implements TextWatcher {
             editText.setSelection(editText.getText().length());
         }
         else if(text.length() < lastText.length()){
+            cancelPendingAutoSubmit();
             animateLastOut();
             this.lastText = text;
         }
         else if(lastText.length() < text.length()){
             animateLastIn();
             this.lastText = text;
+
+            if (text.length() == inputViewsCount)
+                scheduleAutoSubmit();
         }
+    }
+
+    public void setOnPINCompleteListener(OnPINCompleteListener completeListener) {
+        this.completeListener = completeListener;
+    }
+
+    /** True while a full PIN is waiting to auto-submit, so a quick Enter tap does not submit it twice. */
+    public boolean isAutoSubmitPending() {
+        return pendingAutoSubmit != null;
+    }
+
+    private void scheduleAutoSubmit() {
+        if (completeListener == null || pendingAutoSubmit != null)
+            return;
+
+        pendingAutoSubmit = new Runnable() {
+            public void run() {
+                pendingAutoSubmit = null;
+                String text = getText();
+                // Skip if a backspace landed during the pause
+                if (completeListener != null && matchesRequiredPINLength(text))
+                    completeListener.onPINComplete(text);
+            }
+        };
+        postDelayed(pendingAutoSubmit, AUTO_SUBMIT_DELAY_MS);
+    }
+
+    private void cancelPendingAutoSubmit() {
+        if (pendingAutoSubmit != null) {
+            removeCallbacks(pendingAutoSubmit);
+            pendingAutoSubmit = null;
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelPendingAutoSubmit();
+        super.onDetachedFromWindow();
     }
 
     private void animateLastOut() {
