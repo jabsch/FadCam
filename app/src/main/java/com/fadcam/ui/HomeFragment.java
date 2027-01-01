@@ -495,6 +495,8 @@ public class HomeFragment extends BaseFragment {
     private TextView tileZoomLabel;
     private TextView tileAfStatusIcon;
     private TextView tileZoom;
+    private TextView tileZoomIn;
+    private TextView tileZoomOut;
 
     // overlay (removed - using PickerBottomSheetFragment instead)
     // private com.fadcam.ui.CompactControlOverlay compactOverlay;
@@ -8272,6 +8274,10 @@ public class HomeFragment extends BaseFragment {
             tileAfToggle = root.findViewById(R.id.tile_af_toggle);
             tileExp = root.findViewById(R.id.tile_exp);
             tileZoom = root.findViewById(R.id.tile_zoom);
+            tileZoomIn = root.findViewById(R.id.tile_zoom_in);
+            tileZoomOut = root.findViewById(R.id.tile_zoom_out);
+            ZoomStepButtons.attach(tileZoomIn, true, this::stepZoomFromButton);
+            ZoomStepButtons.attach(tileZoomOut, false, this::stepZoomFromButton);
             tileExpLabel = root.findViewById(R.id.tile_exp_label);
             tileZoomLabel = root.findViewById(R.id.tile_zoom_label);
             tileAfStatusIcon = root.findViewById(R.id.tile_af_status_icon);
@@ -8665,6 +8671,54 @@ public class HomeFragment extends BaseFragment {
                 "setupRecordingTiles: UI not available or error: " +
                 e.getMessage()
             );
+        }
+    }
+
+    /**
+     * One step of the zoom in / zoom out tiles: moves to the next ratio in the
+     * zoom slider's list, saves it, and applies it live (preview or recording)
+     * the same way the slider does. Returns false at either end of the range.
+     */
+    private boolean stepZoomFromButton(boolean zoomIn) {
+        if (!isAdded() || getContext() == null || sharedPreferencesManager == null) {
+            return false;
+        }
+        try {
+            CameraType cam = sharedPreferencesManager.getCameraSelection();
+            List<Float> ratios = buildZoomRatioOptions(cam);
+            if (ratios.isEmpty()) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.zoom_not_available_toast),
+                    Toast.LENGTH_SHORT
+                ).show();
+                return false;
+            }
+            // The saved ratio is per camera and every zoom path writes it, so it is
+            // current even after a camera switch, a shortcut, or a pinch.
+            float current = sharedPreferencesManager.getSpecificZoomRatio(cam);
+            float next = ZoomStepButtons.nextRatio(ratios, current, zoomIn);
+            if (Math.abs(next - current) < 0.005f) {
+                return false;
+            }
+            previewPinchZoomRatio = next;
+            previewUiScale = Math.max(1.0f, Math.min(4.0f, next));
+            if (previewUiScale <= 1.001f) {
+                previewUiPanX = 0f;
+                previewUiPanY = 0f;
+            }
+            clampPreviewPan();
+            applyPreviewTransform();
+            sharedPreferencesManager.setSpecificZoomRatio(cam, next);
+            refreshZoomTileTintFromState();
+            updatePreviewZoomHudUi(next);
+            if (isMyServiceRunning(com.fadcam.services.RecordingService.class)) {
+                dispatchZoomPanToCamera(next);
+            }
+            return true;
+        } catch (Exception e) {
+            FLog.w(TAG, "Zoom step failed: " + e.getMessage());
+            return false;
         }
     }
 

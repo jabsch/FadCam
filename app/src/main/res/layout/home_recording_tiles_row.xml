@@ -6,7 +6,7 @@
     android:gravity="center_vertical"
     android:paddingTop="2dp"
     android:paddingBottom="2dp"
-    android:weightSum="3">
+    android:weightSum="3.7">
 
     <!-- AF mode toggle (continuous / off) — lock status icon bottom-right -->
     <FrameLayout
@@ -87,11 +87,31 @@
             android:includeFontPadding="false" />
     </FrameLayout>
 
+    <!-- One-tap zoom out (hold to keep zooming) -->
+    <TextView
+        android:id="@+id/tile_zoom_out"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/home_tile_height"
+        android:layout_weight="0.6"
+        android:layout_marginEnd="4dp"
+        android:background="@drawable/home_tile_bg_glass"
+        android:gravity="center"
+        android:text="remove"
+        android:fontFamily="@font/materialicons"
+        android:textSize="@dimen/home_tile_icon_size"
+        android:contentDescription="@string/desc_zoom_step_out"
+        android:textColor="?attr/homeRailTextPrimary"
+        android:clickable="true"
+        android:focusable="true"
+        android:nextFocusUp="@+id/cardStats"
+        android:nextFocusDown="@+id/cardRailTogglePortrait" />
+
     <!-- Zoom ratio (quick access to zoom settings) — level label bottom-right -->
     <FrameLayout
         android:layout_width="0dp"
         android:layout_height="@dimen/home_tile_height"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:layout_marginEnd="4dp">
 
         <TextView
             android:id="@+id/tile_zoom"
@@ -125,5 +145,23 @@
             android:letterSpacing="0.08"
             android:includeFontPadding="false" />
     </FrameLayout>
+
+    <!-- One-tap zoom in (hold to keep zooming) -->
+    <TextView
+        android:id="@+id/tile_zoom_in"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/home_tile_height"
+        android:layout_weight="0.6"
+        android:background="@drawable/home_tile_bg_glass"
+        android:gravity="center"
+        android:text="add"
+        android:fontFamily="@font/materialicons"
+        android:textSize="@dimen/home_tile_icon_size"
+        android:contentDescription="@string/desc_zoom_step_in"
+        android:textColor="?attr/homeRailTextPrimary"
+        android:clickable="true"
+        android:focusable="true"
+        android:nextFocusUp="@+id/cardStats"
+        android:nextFocusDown="@+id/cardRailTogglePortrait" />
 
 </LinearLayout>
