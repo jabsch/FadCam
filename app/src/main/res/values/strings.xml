@@ -3138,6 +3138,8 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="desc_video_options">Video options</string>
     <string name="desc_video_thumbnail">Video thumbnail</string>
     <string name="desc_zoom_ratio">Zoom ratio</string>
+    <string name="desc_zoom_step_in">Zoom in</string>
+    <string name="desc_zoom_step_out">Zoom out</string>
 
     <!-- Notification channel names -->
     <string name="channel_torch_service">Torch Service</string>

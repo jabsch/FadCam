@@ -616,4 +616,49 @@
             android:textSize="10sp" />
     </LinearLayout>
 
+    <!-- One-tap zoom in / out (hold to keep zooming), above the photo button -->
+    <LinearLayout
+        android:id="@+id/containerFullscreenZoomStep"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="26dp"
+        android:layout_marginBottom="206dp"
+        android:elevation="12dp"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/btnFullscreenZoomIn"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/fullscreen_control_chip_bg"
+            android:clickable="true"
+            android:contentDescription="@string/desc_zoom_step_in"
+            android:focusable="true"
+            android:fontFamily="@font/materialicons"
+            android:gravity="center"
+            android:text="add"
+            android:textColor="@android:color/white"
+            android:textSize="24sp" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="10dp" />
+
+        <TextView
+            android:id="@+id/btnFullscreenZoomOut"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/fullscreen_control_chip_bg"
+            android:clickable="true"
+            android:contentDescription="@string/desc_zoom_step_out"
+            android:focusable="true"
+            android:fontFamily="@font/materialicons"
+            android:gravity="center"
+            android:text="remove"
+            android:textColor="@android:color/white"
+            android:textSize="24sp" />
+    </LinearLayout>
+
 </FrameLayout>

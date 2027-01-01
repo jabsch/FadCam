@@ -117,6 +117,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
     private MaterialButton btnTapFocusToggle;
     private View containerFullscreenMirror;
     private View containerFullscreenShot;
+    private View containerFullscreenZoomStep;
     private TextView labelFullscreenMirror;
     private TextView labelFullscreenShot;
     private View containerZoomHud;
@@ -485,6 +486,9 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         containerFullscreenMirror = findViewById(R.id.containerFullscreenMirror);
         labelFullscreenMirror = findViewById(R.id.labelFullscreenMirror);
         containerFullscreenShot = findViewById(R.id.containerFullscreenShot);
+        containerFullscreenZoomStep = findViewById(R.id.containerFullscreenZoomStep);
+        ZoomStepButtons.attach(findViewById(R.id.btnFullscreenZoomIn), true, this::stepZoomFromButton);
+        ZoomStepButtons.attach(findViewById(R.id.btnFullscreenZoomOut), false, this::stepZoomFromButton);
         labelFullscreenShot = findViewById(R.id.labelFullscreenShot);
         containerZoomHud = findViewById(R.id.containerZoomHud);
         textZoomHud = findViewById(R.id.textZoomHud);
@@ -1575,6 +1579,40 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         return Math.max(-1f, Math.min(1f, -previewUiPanY / maxPanY));
     }
 
+    /**
+     * One step of the zoom in / zoom out buttons: next ratio from the zoom slider's
+     * list, saved and sent to the camera with the current pan. Returns false at
+     * either end of the range.
+     */
+    private boolean stepZoomFromButton(boolean zoomIn) {
+        CameraType cam = prefs.getCameraSelection();
+        if (cam == null) return false;
+        scheduleAutoHide();
+        List<Float> ratios = buildZoomRatioOptions(cam);
+        if (ratios.isEmpty()) {
+            Toast.makeText(this, getString(R.string.zoom_not_available_toast),
+                    Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        float current = prefs.getSpecificZoomRatio(cam);
+        float next = ZoomStepButtons.nextRatio(ratios, current, zoomIn);
+        if (Math.abs(next - current) < 0.005f) return false;
+        pinchZoomRatio = next;
+        previewUiScale = Math.max(1.0f, Math.min(4.0f, next));
+        if (previewUiScale <= 1.001f) {
+            previewUiPanX = 0f;
+            previewUiPanY = 0f;
+        }
+        applyPreviewTransform();
+        prefs.setSpecificZoomRatio(cam, next);
+        updateZoomTileTint();
+        updateZoomHudUi(next);
+        lastZoomDispatchMs = System.currentTimeMillis();
+        lastDispatchedZoomRatio = next;
+        dispatchZoomPanToCamera(next);
+        return true;
+    }
+
     private void dispatchZoomPanToCamera(float zoomRatio) {
         Intent intent = RecordingControlIntents.setZoomRatio(this, zoomRatio,
                 getCurrentNormalizedPanX(), getCurrentNormalizedPanY());
@@ -1939,6 +1977,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         animateBar(topBar, true);
         animateBar(bottomBar, true);
         animateBar(containerFullscreenShot, true);
+        animateBar(containerFullscreenZoomStep, true);
         animateBar(containerFullscreenMirror, prefs.getCameraSelection() == CameraType.FRONT);
     }
 
@@ -1948,6 +1987,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         animateBar(topBar, false);
         animateBar(bottomBar, false);
         animateBar(containerFullscreenShot, false);
+        animateBar(containerFullscreenZoomStep, false);
         animateBar(containerFullscreenMirror, false);
     }
 
