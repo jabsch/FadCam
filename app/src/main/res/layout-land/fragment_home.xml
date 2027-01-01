@@ -610,6 +610,51 @@
                 <!-- Hidden placeholder text (replaced by icons) -->
                 <TextView android:id="@+id/tvPreviewPlaceholder" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="@string/ui_preview_area" android:textColor="?attr/homeRailTextPrimary" android:textSize="24sp" android:visibility="gone" />
 
+                <!-- One-tap zoom in / out on the live preview (hold to keep zooming) -->
+                <LinearLayout
+                    android:id="@+id/containerPreviewZoomStep"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="10dp"
+                    android:elevation="8dp"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/btnPreviewZoomIn"
+                        android:layout_width="@dimen/home_preview_zoom_step_size"
+                        android:layout_height="@dimen/home_preview_zoom_step_size"
+                        android:background="@drawable/fullscreen_control_chip_bg"
+                        android:clickable="true"
+                        android:contentDescription="@string/desc_zoom_step_in"
+                        android:focusable="true"
+                        android:fontFamily="@font/materialicons"
+                        android:gravity="center"
+                        android:text="add"
+                        android:textColor="@android:color/white"
+                        android:textSize="@dimen/home_preview_zoom_step_icon" />
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="12dp" />
+
+                    <TextView
+                        android:id="@+id/btnPreviewZoomOut"
+                        android:layout_width="@dimen/home_preview_zoom_step_size"
+                        android:layout_height="@dimen/home_preview_zoom_step_size"
+                        android:background="@drawable/fullscreen_control_chip_bg"
+                        android:clickable="true"
+                        android:contentDescription="@string/desc_zoom_step_out"
+                        android:focusable="true"
+                        android:fontFamily="@font/materialicons"
+                        android:gravity="center"
+                        android:text="remove"
+                        android:textColor="@android:color/white"
+                        android:textSize="@dimen/home_preview_zoom_step_icon" />
+                </LinearLayout>
+
                 <!-- Bottom-right controls container (quick actions row — mirrors portrait exactly) -->
             <FrameLayout
                  android:id="@+id/quick_actions_row"

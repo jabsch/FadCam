@@ -42,6 +42,8 @@
     <dimen name="home_text_elapsed_title">22sp</dimen>
     <dimen name="home_text_elapsed_label">7sp</dimen>
     <dimen name="home_text_elapsed_readable">9sp</dimen>
+    <dimen name="home_preview_zoom_step_size">52dp</dimen>
+    <dimen name="home_preview_zoom_step_icon">28sp</dimen>
     <dimen name="home_tile_height">34dp</dimen>
     <dimen name="home_tile_icon_size">20sp</dimen>
     <dimen name="home_tile_label_size">6sp</dimen>

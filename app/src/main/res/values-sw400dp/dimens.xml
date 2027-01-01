@@ -25,6 +25,8 @@
     <dimen name="home_text_elapsed_title">23sp</dimen>
     <dimen name="home_text_elapsed_label">8sp</dimen>
     <dimen name="home_text_elapsed_readable">10sp</dimen>
+    <dimen name="home_preview_zoom_step_size">58dp</dimen>
+    <dimen name="home_preview_zoom_step_icon">32sp</dimen>
     <dimen name="home_tile_height">40dp</dimen>
     <dimen name="home_tile_icon_size">24sp</dimen>
     <dimen name="home_tile_label_size">6.5sp</dimen>
