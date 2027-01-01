@@ -662,4 +662,21 @@
             android:textSize="34sp" />
     </LinearLayout>
 
+    <!-- Floating start/stop: stays on screen when the other controls auto-hide -->
+    <TextView
+        android:id="@+id/btnFullscreenStartStop"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:layout_gravity="center_vertical|start"
+        android:layout_marginStart="18dp"
+        android:clickable="true"
+        android:contentDescription="@string/button_start"
+        android:elevation="14dp"
+        android:focusable="true"
+        android:fontFamily="@font/materialicons"
+        android:gravity="center"
+        android:text="fiber_manual_record"
+        android:textColor="#FFF44336"
+        android:textSize="40sp" />
+
 </FrameLayout>

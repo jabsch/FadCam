@@ -118,6 +118,8 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
     private View containerFullscreenMirror;
     private View containerFullscreenShot;
     private View containerFullscreenZoomStep;
+    private TextView btnFullscreenStartStop;
+    private long lastStartStopTapMs = 0L;
     private TextView labelFullscreenMirror;
     private TextView labelFullscreenShot;
     private View containerZoomHud;
@@ -490,6 +492,13 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         ZoomStepButtons.attach(findViewById(R.id.btnFullscreenZoomIn), true, this::stepZoomFromButton);
         ZoomStepButtons.attach(findViewById(R.id.btnFullscreenZoomOut), false, this::stepZoomFromButton);
         layoutZoomStepButtons(getResources().getConfiguration().orientation);
+        btnFullscreenStartStop = findViewById(R.id.btnFullscreenStartStop);
+        if (btnFullscreenStartStop != null) {
+            com.fadcam.Utils.attachPressScaleWithCompanions(btnFullscreenStartStop, 1.08f);
+            btnFullscreenStartStop.setOnClickListener(v -> toggleStartStopRecording());
+        }
+        updateStartStopButton();
+        positionStartStopButton(getResources().getConfiguration().orientation);
         labelFullscreenShot = findViewById(R.id.labelFullscreenShot);
         containerZoomHud = findViewById(R.id.containerZoomHud);
         textZoomHud = findViewById(R.id.textZoomHud);
@@ -1133,18 +1142,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
     private void togglePauseResumeRecording() {
         Intent intent = new Intent(this, getTargetServiceClass());
         if (!isRecordingActive) {
-            CameraType selected = prefs.getCameraSelection();
-            boolean dual = selected != null && selected.isDual();
-            intent.setClass(this, dual ? DualCameraRecordingService.class : RecordingService.class);
-            intent.setAction(dual
-                    ? Constants.INTENT_ACTION_START_DUAL_RECORDING
-                    : Constants.INTENT_ACTION_START_RECORDING);
-            ServiceStartPolicy.startRecordingAction(this, intent);
-            isRecordingActive = true;
-            isRecordingPaused = false;
-            isPreviewAttachedInRecording = true;
-            updatePauseResumeButton();
-            scheduleSurfaceResendBurst();
+            startRecordingFromFullscreen();
         } else if (isDualRecordingRunning()) {
             intent.setAction(isRecordingPaused
                     ? Constants.INTENT_ACTION_RESUME_DUAL_RECORDING
@@ -1184,7 +1182,75 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         }
     }
 
+    private void startRecordingFromFullscreen() {
+        CameraType selected = prefs.getCameraSelection();
+        boolean dual = selected != null && selected.isDual();
+        Intent intent = new Intent(this, dual ? DualCameraRecordingService.class : RecordingService.class);
+        intent.setAction(dual
+                ? Constants.INTENT_ACTION_START_DUAL_RECORDING
+                : Constants.INTENT_ACTION_START_RECORDING);
+        ServiceStartPolicy.startRecordingAction(this, intent);
+        isRecordingActive = true;
+        isRecordingPaused = false;
+        isPreviewAttachedInRecording = true;
+        updatePauseResumeButton();
+        scheduleSurfaceResendBurst();
+    }
+
+    /** Floating start/stop: starts a recording, or stops and saves the one running (paused too). */
+    private void toggleStartStopRecording() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        // A double tap must not start and then immediately stop (or stop twice)
+        if (now - lastStartStopTapMs < 1000L) return;
+        lastStartStopTapMs = now;
+        scheduleAutoHide();
+        if (!isRecordingActive && !isRecordingPaused) {
+            startRecordingFromFullscreen();
+        } else {
+            boolean dual = isDualRecordingRunning();
+            Intent intent = new Intent(this, dual ? DualCameraRecordingService.class : RecordingService.class);
+            intent.setAction(dual
+                    ? Constants.INTENT_ACTION_STOP_DUAL_RECORDING
+                    : Constants.INTENT_ACTION_STOP_RECORDING);
+            try {
+                startService(intent);
+            } catch (Exception e) {
+                FLog.w("FullscreenPreview", "Stop from fullscreen failed: " + e.getMessage());
+                return;
+            }
+            // The stopped broadcast confirms; flip now so the button answers the tap
+            isRecordingActive = false;
+            isRecordingPaused = false;
+            updatePauseResumeButton();
+        }
+        updateStartStopButton();
+    }
+
+    private void updateStartStopButton() {
+        if (btnFullscreenStartStop == null) return;
+        boolean recording = isRecordingActive || isRecordingPaused;
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        float d = getResources().getDisplayMetrics().density;
+        if (recording) {
+            bg.setColor(0xE6D32F2F);
+            bg.setStroke(Math.round(3 * d), 0xFFFFFFFF);
+            btnFullscreenStartStop.setText("stop");
+            btnFullscreenStartStop.setTextColor(0xFFFFFFFF);
+            btnFullscreenStartStop.setContentDescription(getString(R.string.button_stop));
+        } else {
+            bg.setColor(0x8A000000);
+            bg.setStroke(Math.round(3 * d), 0xFFFFFFFF);
+            btnFullscreenStartStop.setText("fiber_manual_record");
+            btnFullscreenStartStop.setTextColor(0xFFF44336);
+            btnFullscreenStartStop.setContentDescription(getString(R.string.button_start));
+        }
+        btnFullscreenStartStop.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x33FFFFFF), bg, null));
+    }
+
     private void updatePauseResumeButton() {
+        updateStartStopButton();
         if (btnFullscreenPauseResume == null) return;
         int iconRes;
         int labelRes;
@@ -1584,6 +1650,15 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         layoutZoomStepButtons(newConfig.orientation);
+        positionStartStopButton(newConfig.orientation);
+    }
+
+    /** Landscape: lift it clear of the front-camera mirror button at the bottom left. */
+    private void positionStartStopButton(int orientation) {
+        if (btnFullscreenStartStop == null) return;
+        boolean landscape = orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        btnFullscreenStartStop.setTranslationY(
+                landscape ? -48f * getResources().getDisplayMetrics().density : 0f);
     }
 
     /**
