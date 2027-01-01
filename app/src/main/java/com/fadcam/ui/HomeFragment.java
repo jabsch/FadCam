@@ -497,6 +497,7 @@ public class HomeFragment extends BaseFragment {
     private TextView tileZoom;
     private TextView tileZoomIn;
     private TextView tileZoomOut;
+    private View containerPreviewZoomStep;
 
     // overlay (removed - using PickerBottomSheetFragment instead)
     // private com.fadcam.ui.CompactControlOverlay compactOverlay;
@@ -1223,6 +1224,7 @@ public class HomeFragment extends BaseFragment {
      * recording stops, or the avatar returns.
      */
     private void updateGridOverlayVisibility() {
+        updatePreviewZoomStepVisibility();
         if (gridOverlay == null) return;
         boolean prefEnabled = false;
         try {
@@ -8278,6 +8280,10 @@ public class HomeFragment extends BaseFragment {
             tileZoomOut = root.findViewById(R.id.tile_zoom_out);
             ZoomStepButtons.attach(tileZoomIn, true, this::stepZoomFromButton);
             ZoomStepButtons.attach(tileZoomOut, false, this::stepZoomFromButton);
+            containerPreviewZoomStep = root.findViewById(R.id.containerPreviewZoomStep);
+            ZoomStepButtons.attach(root.findViewById(R.id.btnPreviewZoomIn), true, this::stepZoomFromButton);
+            ZoomStepButtons.attach(root.findViewById(R.id.btnPreviewZoomOut), false, this::stepZoomFromButton);
+            updatePreviewZoomStepVisibility();
             tileExpLabel = root.findViewById(R.id.tile_exp_label);
             tileZoomLabel = root.findViewById(R.id.tile_zoom_label);
             tileAfStatusIcon = root.findViewById(R.id.tile_af_status_icon);
@@ -8671,6 +8677,31 @@ public class HomeFragment extends BaseFragment {
                 "setupRecordingTiles: UI not available or error: " +
                 e.getMessage()
             );
+        }
+    }
+
+    /**
+     * The big zoom in / zoom out buttons on the preview show whenever the live camera
+     * preview is on screen (preview-only or recording), not over the avatar or the
+     * frozen frame while the preview closes. Screen recording mode never shows them.
+     */
+    private void updatePreviewZoomStepVisibility() {
+        if (containerPreviewZoomStep == null) return;
+        boolean show = !usesModeSpecificPreviewBehavior()
+                && !isPreviewCloseAnimating
+                && textureView != null
+                && textureView.getVisibility() == View.VISIBLE
+                && (isRecordingOrPaused() || isPreviewOnlyActive);
+        int want = show ? View.VISIBLE : View.GONE;
+        if (containerPreviewZoomStep.getVisibility() == want) return;
+        containerPreviewZoomStep.animate().cancel();
+        if (show) {
+            containerPreviewZoomStep.setAlpha(0f);
+            containerPreviewZoomStep.setVisibility(View.VISIBLE);
+            containerPreviewZoomStep.animate().alpha(1f).setDuration(200).start();
+        } else {
+            containerPreviewZoomStep.setVisibility(View.GONE);
+            containerPreviewZoomStep.setAlpha(1f);
         }
     }
 
@@ -12185,6 +12216,7 @@ public class HomeFragment extends BaseFragment {
      * When "always visible" is OFF → show only while recording/paused.
      */
     private void updateFullscreenButtonVisibility() {
+        updatePreviewZoomStepVisibility();
         if (btnFullscreenPreview == null) return;
         boolean alwaysVisible = false;
         try {

@@ -489,6 +489,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         containerFullscreenZoomStep = findViewById(R.id.containerFullscreenZoomStep);
         ZoomStepButtons.attach(findViewById(R.id.btnFullscreenZoomIn), true, this::stepZoomFromButton);
         ZoomStepButtons.attach(findViewById(R.id.btnFullscreenZoomOut), false, this::stepZoomFromButton);
+        layoutZoomStepButtons(getResources().getConfiguration().orientation);
         labelFullscreenShot = findViewById(R.id.labelFullscreenShot);
         containerZoomHud = findViewById(R.id.containerZoomHud);
         textZoomHud = findViewById(R.id.textZoomHud);
@@ -1577,6 +1578,53 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         float maxPanY = (textureView.getHeight() * (previewUiScale - 1f)) / 2f;
         if (maxPanY <= 0f) return 0f;
         return Math.max(-1f, Math.min(1f, -previewUiPanY / maxPanY));
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        layoutZoomStepButtons(newConfig.orientation);
+    }
+
+    /**
+     * Portrait: + over − above the photo button. Landscape has too little height for
+     * that, so they sit side by side to the left of the photo button instead.
+     */
+    private void layoutZoomStepButtons(int orientation) {
+        if (!(containerFullscreenZoomStep instanceof android.widget.LinearLayout)) return;
+        android.widget.LinearLayout box = (android.widget.LinearLayout) containerFullscreenZoomStep;
+        boolean landscape = orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        float d = getResources().getDisplayMetrics().density;
+        box.setOrientation(landscape ? android.widget.LinearLayout.HORIZONTAL : android.widget.LinearLayout.VERTICAL);
+        if (landscape) {
+            // Reading order left to right: − then +
+            View in = box.findViewById(R.id.btnFullscreenZoomIn);
+            View out = box.findViewById(R.id.btnFullscreenZoomOut);
+            if (in != null && out != null && box.indexOfChild(in) < box.indexOfChild(out)) {
+                box.removeView(in);
+                box.addView(in);
+                box.removeView(out);
+                box.addView(out, 0);
+            }
+        } else {
+            View in = box.findViewById(R.id.btnFullscreenZoomIn);
+            View out = box.findViewById(R.id.btnFullscreenZoomOut);
+            if (in != null && out != null && box.indexOfChild(in) > box.indexOfChild(out)) {
+                box.removeView(out);
+                box.addView(out);
+                box.removeView(in);
+                box.addView(in, 0);
+            }
+        }
+        if (box.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
+            android.widget.FrameLayout.LayoutParams lp =
+                    (android.widget.FrameLayout.LayoutParams) box.getLayoutParams();
+            // Photo button: 52dp, 24dp from the end, 122dp from the bottom
+            lp.rightMargin = Math.round((landscape ? 92 : 20) * d);
+            lp.setMarginEnd(lp.rightMargin);
+            lp.bottomMargin = Math.round((landscape ? 118 : 206) * d);
+            box.setLayoutParams(lp);
+        }
     }
 
     /**

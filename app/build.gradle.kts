@@ -34,8 +34,8 @@ android {
         minSdk = 24
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 274
-        versionName = "4.0.221"
+        versionCode = 275
+        versionName = "4.0.222"
         vectorDrawables.useSupportLibrary = true
         
         // Fix 16KB native library alignment for Android 15
